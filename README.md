@@ -11,8 +11,12 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 
 ## Use
 
-- Select text on any page → a small **W** button appears at the end of the selection →
-  press it to see the translation → **Save**.
+- Select text on any page → a small **W** button appears where the selection ended
+  (works for backward selections and right-to-left scripts) → press it to see the
+  translation → press the **W+** button to save. Single words also list alternative senses.
+- The card takes the page's background, accent color and font so it reads as part of the
+  page, and it steps aside from other selection bubbles (such as "Ask ChatGPT").
+  Both behaviours can be turned off in Settings.
 - **Article mode** (switch in the side panel, or **Alt+Shift+A**) makes every selection on
   that page translate instantly, without the button. The toolbar icon shows a dot while it is on.
 - Right-click a selection → **Save to WordKeep**, or press **Alt+Shift+S** to save silently.
@@ -24,8 +28,8 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 
 ## Translation
 
-Default provider is the free Google Translate web endpoint with MyMemory as a fallback.
-Neither needs an API key. Providers live in `shared/providers/` behind one interface,
+Providers run as a staggered race: the free Google Translate web endpoint first, a second
+Google endpoint after 1.5 s or on failure, then MyMemory. None needs an API key. Providers live in `shared/providers/` behind one interface,
 so an official key-based provider (DeepL, Google Cloud Translation) can be added later.
 
 ## Data
@@ -46,6 +50,16 @@ options/               manager + settings page
 _locales/{en,tr}       UI strings
 icons/                 PNG icons + generator script
 ```
+
+## Test
+
+```
+pnpm install
+pnpm test            # drives the real extension in Chromium, ~3 min
+UI_LANG=tr pnpm test # Turkish UI
+```
+
+Screenshots land in `test/screenshots/`.
 
 ## Regenerate icons
 
