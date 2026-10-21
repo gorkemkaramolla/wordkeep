@@ -93,6 +93,7 @@
       opacity: 0; transform: scale(0.6); transform-origin: var(--origin, 0% 100%); visibility: hidden;
       transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms, box-shadow 120ms;
     }
+    .trigger:not(.show) { pointer-events: none; }
     .trigger.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
     .trigger:hover { transform: scale(1.06); }
     .trigger:active { transform: scale(0.94); transition-duration: 60ms; }
@@ -109,6 +110,7 @@
       opacity: 0; transform: scale(0.94); transform-origin: var(--origin, 50% 0%); visibility: hidden;
       transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
     }
+    .wk:not(.show) { pointer-events: none; }
     .wk.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
     .wk.measure { visibility: hidden; opacity: 0; transition: none; }
     .src {
@@ -321,9 +323,9 @@
     const w = card.offsetWidth, h = card.offsetHeight;
     card.classList.remove('measure');
     const gap = 10;
-    let top = rect.bottom + gap;
-    if (top + h > window.innerHeight - PAD) top = rect.top - h - gap;
-    if (top < PAD) top = Math.min(Math.max(PAD, rect.bottom + gap), window.innerHeight - h - PAD);
+    let top = rect.top - h - gap; // above by default: the text below stays selectable
+    if (top < PAD) top = rect.bottom + gap;
+    if (top + h > window.innerHeight - PAD) top = Math.max(PAD, Math.min(rect.top - h - gap, window.innerHeight - h - PAD));
     let left = rect.left + rect.width / 2 - w / 2;
     left = Math.max(PAD, Math.min(left, window.innerWidth - w - PAD));
     const below = top >= rect.bottom;
@@ -634,7 +636,6 @@
   };
   window.addEventListener('scroll', onViewportChange, { capture: true, passive: true, signal });
   window.addEventListener('resize', onViewportChange, { signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hideAll(); }, { signal });
 
   /* ---------- messages from the service worker ---------- */
 

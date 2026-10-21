@@ -1,13 +1,15 @@
 // Provider chain with a small in-memory LRU. Runs in the service worker only.
 import * as google from './providers/google.js';
+import * as googleDict from './providers/google_dict.js';
 import * as mymemory from './providers/mymemory.js';
 import { clean } from './util.js';
 
 export const HARD_MAX_CHARS = 2000;
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 6000;
+const STAGGER_MS = 1500; // start the next provider early when the current one is slow
 const CACHE_MAX = 100;
 
-const providers = [google, mymemory];
+const providers = [google, googleDict, mymemory];
 const cache = new Map(); // key -> result; Map keeps insertion order for LRU eviction
 
 export class TranslateError extends Error {
@@ -50,19 +52,41 @@ export async function translate(rawText, { to = 'tr', secondary = '', from = 'au
   return result;
 }
 
-async function runChain(text, { to, from }) {
-  let lastErr;
-  for (const p of providers) {
-    try {
-      const { translation, detectedLang } = await p.translate(text, {
-        to,
-        from,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      return { translation, detectedLang, provider: p.id, to };
-    } catch (e) {
-      lastErr = e;
-    }
-  }
-  throw new TranslateError(lastErr?.message || 'Translation unavailable', 'unavailable');
+/**
+ * Staggered race: the first provider starts immediately; each next one starts when the
+ * previous fails or after STAGGER_MS, whichever comes first. First success wins.
+ */
+function runChain(text, { to, from }) {
+  return new Promise((resolve, reject) => {
+    const started = new Array(providers.length).fill(false);
+    let pending = 0, done = false, lastErr;
+    const controllers = [];
+    const finish = (result) => {
+      done = true;
+      for (const c of controllers) c.abort();
+      resolve(result);
+    };
+    const start = (i) => {
+      if (done || i >= providers.length || started[i]) return;
+      started[i] = true;
+      pending++;
+      const p = providers[i];
+      const ctl = new AbortController();
+      controllers.push(ctl);
+      const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+      p.translate(text, { to, from, signal: ctl.signal }).then(
+        (r) => { clearTimeout(timer); if (!done) finish({ ...r, provider: p.id, to }); },
+        (e) => {
+          clearTimeout(timer);
+          pending--;
+          lastErr = e;
+          if (done) return;
+          start(i + 1);
+          if (pending === 0 && started.every(Boolean)) reject(new TranslateError(lastErr?.message || 'Translation unavailable', 'unavailable'));
+        },
+      );
+      setTimeout(() => start(i + 1), STAGGER_MS);
+    };
+    start(0);
+  });
 }
