@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayKey, dueItems, newItems, nextDue } from '../../extension/shared/learn/session.js';
+import { dayKey, dueItems, newItems, nextDue, passEligible, peekCounts } from '../../extension/shared/learn/session.js';
 
 const DAY = 86_400_000;
 const NOW = new Date(2026, 9, 21, 14).getTime();
@@ -25,4 +25,18 @@ test('due, new and next-due helpers skip known and untranslated items', () => {
   assert.deepEqual(dueItems(items, NOW).map((e) => e.text), ['endpoints']);
   assert.deepEqual(newItems(items).map((e) => e.text), ['granular']);
   assert.equal(nextDue(items, NOW), NOW + DAY);
+});
+
+test('reading past a word counts only when it is due or settled', () => {
+  assert.equal(passEligible(withSrs(word('a', 'x'), { due: NOW - 1 }), NOW), true);
+  assert.equal(passEligible(withSrs(word('b', 'x'), { due: NOW + DAY }), NOW), false);
+  assert.equal(passEligible(word('c', 'x', { createdAt: NOW - 60_000 }), NOW), false, 'just saved, probably the same page');
+  assert.equal(passEligible(word('d', 'x', { createdAt: NOW - DAY }), NOW), true);
+  assert.equal(passEligible(word('e', 'x', { status: 'known', createdAt: NOW - DAY }), NOW), false);
+});
+
+test('repeated peeks within half an hour are one lapse', () => {
+  assert.equal(peekCounts(word('a', 'x'), NOW), true);
+  assert.equal(peekCounts(withSrs(word('b', 'x'), { last: NOW - 60_000 }), NOW), false);
+  assert.equal(peekCounts(withSrs(word('c', 'x'), { last: NOW - DAY }), NOW), true);
 });

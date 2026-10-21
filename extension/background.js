@@ -3,17 +3,25 @@
 import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
 import { fetchEnrichment } from './shared/enrich.js';
-import { clean, cleanLines } from './shared/util.js';
+import { clean, cleanLines, truncate } from './shared/util.js';
+import { createScheduler, GRADE } from './shared/learn/fsrs.js';
+import { formsOf } from './shared/learn/forms.js';
+import { passEligible, peekCounts } from './shared/learn/session.js';
 
 const MENU_ID = 'wk-save';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Put content.js into tabs that were open before install/update (their old copy is orphaned). */
+/** Put the content scripts into tabs that were open before install/update (their old copy is orphaned). */
 async function injectIntoOpenTabs() {
   const tabs = await chrome.tabs.query({});
-  await Promise.all(tabs.map((tab) =>
-    tab.id ? chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['content.js'] }).catch(() => {}) : null));
+  await Promise.all(tabs.map((tab) => (tab.id ? injectInto(tab.id) : null)));
 }
+
+// same split as the manifest: the selection UI in every frame, highlights in the top frame only
+const injectInto = (tabId) => Promise.all([
+  chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] }).catch(() => {}),
+  chrome.scripting.executeScript({ target: { tabId }, files: ['highlight.js'] }).catch(() => {}),
+]);
 
 /** Send to a tab; if nothing answers, inject the content script and try once more. */
 async function sendToTab(tabId, message) {
@@ -148,6 +156,37 @@ const handlers = {
 
   async SAVE(msg, sender) {
     return saveText(msg, sender?.tab);
+  },
+
+  /** What highlight.js looks for on a page: compact, without enrichment or history. */
+  async GET_LEXICON() {
+    const [settings, all] = await Promise.all([store.getSettings(), store.getAll()]);
+    if (!settings.highlightSaved) return [];
+    const now = Date.now();
+    return all
+      .filter((e) => e.type === 'word' && e.status !== 'known' && e.translation)
+      .map((e) => ({
+        id: e.id,
+        text: e.text,
+        tr: truncate(e.translation, 160),
+        ctx: truncate(e.context || '', 280),
+        forms: formsOf(e),
+        due: passEligible(e, now),
+      }));
+  },
+
+  /** A review observed while reading: `peek` (looked at the meaning) or `pass` (read past it). */
+  async REVIEW({ id, kind }) {
+    const e = (await store.getAll()).find((x) => x.id === id);
+    const now = Date.now();
+    if (!e || !(kind === 'peek' ? peekCounts(e, now) : kind === 'pass' && passEligible(e, now))) return { recorded: false };
+    const { retention } = await store.getSettings();
+    const fsrs = createScheduler({ retention });
+    // a peek is a lapse; reading past it is weak evidence, so the interval grows cautiously
+    const grade = kind === 'peek' ? GRADE.AGAIN : GRADE.HARD;
+    const srs = fsrs.review(e.srs, grade, now, e.id);
+    await store.recordReviews([{ entryId: e.id, srs, grade, kind, ms: 0, r: fsrs.currentR(e.srs, now), isNew: !e.srs, correct: grade > GRADE.AGAIN }], now);
+    return { recorded: true, srs };
   },
 
   async OPEN_OPTIONS() {

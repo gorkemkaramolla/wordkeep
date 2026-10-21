@@ -22,6 +22,9 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 - Right-click a selection → **Save to WordKeep**, or press **Alt+Shift+S** to save silently.
 - Click the toolbar icon to open the **side panel** with your recent words and search;
   **Open manager** gives the full table with filters, tags, notes, export/import.
+- Saved words are **marked on the pages you read** with a dotted underline; hover one to see
+  its meaning and the sentence you saved it from. Words due for review are tinted, so you can
+  test yourself before you peek. Code, text fields and editors are left alone. Turn it off in Settings.
 - If the selected text is already in your target language it is translated into the
   secondary language instead (default: Turkish → English), so you can look up words in
   your own language too.
@@ -29,8 +32,11 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 ## Learn what you saved
 
 Each saved word keeps the sentence you found it in, and is enriched in the background with
-its base form, pronunciation, definition and dictionary examples. A memory model (FSRS-5)
-tracks how well you know each word; looking a word up again marks it as not yet known.
+its base form, pronunciation, definition and dictionary examples. Review happens while you
+read, with no separate quiz: a memory model (FSRS-5) tracks how well you know each word, and
+learns from what you do when a saved word shows up on a page. Peeking at its meaning means
+you did not know it; reading past a due word without peeking moves it forward a little.
+Looking a word up again also marks it as not yet known.
 Words can be exported to Anki. The design is in [docs/LEARNING.md](docs/LEARNING.md).
 
 ## Translation
@@ -52,6 +58,7 @@ extension/             what you load unpacked / zip for the Web Store
   manifest.json        MV3 manifest
   background.js        service worker: message router, context menu, shortcut
   content.js           selection trigger + translation card (Shadow DOM), toast
+  highlight.js         marks saved words on pages, meaning on hover (top frame)
   shared/              storage, translate (provider chain), i18n, util, design tokens
   panel/               side panel (opens from the toolbar icon)
   options/             manager and settings page
@@ -61,6 +68,7 @@ extension/             what you load unpacked / zip for the Web Store
 scripts/make-icons.mjs icon generator
 test/unit/             node:test unit tests for the memory model and enrichment
 test/e2e.mjs           Playwright: selection, card, panel, manager
+test/highlight.e2e.mjs Playwright: marks, hover meaning, reviews from reading
 ```
 
 ## Test
@@ -68,7 +76,7 @@ test/e2e.mjs           Playwright: selection, card, panel, manager
 ```
 pnpm install
 pnpm test:unit       # memory model and enrichment, under a second
-pnpm test:e2e        # drives the real extension in Chromium, ~4 min
+pnpm test:e2e        # drives the real extension in Chromium, ~3 min
 ```
 
 Screenshots land in `test/screenshots/`.

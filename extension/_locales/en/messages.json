@@ -299,6 +299,12 @@
   "settingsAutoTranslateHint": {
     "message": "Off: a small button appears next to the selection and the card opens when you press it. Article mode turns instant translation on for one page."
   },
+  "settingsHighlight": {
+    "message": "Mark saved words on the pages you read"
+  },
+  "settingsHighlightHint": {
+    "message": "Saved words get a dotted underline; hover one to see what it means. Words due for review are tinted, so you can test yourself before you peek."
+  },
   "settingsSecondaryLang": {
     "message": "If the text is already in that language, translate into"
   },

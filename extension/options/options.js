@@ -343,7 +343,7 @@ $('btn-clear').addEventListener('click', async () => {
 });
 
 /* ---------- settings ---------- */
-const sLang = $('s-lang'), sLang2 = $('s-lang2'), sAdaptive = $('s-adaptive'), sBubble = $('s-bubble'), sAuto = $('s-auto'), sMax = $('s-max');
+const sLang = $('s-lang'), sLang2 = $('s-lang2'), sAdaptive = $('s-adaptive'), sBubble = $('s-bubble'), sAuto = $('s-auto'), sHighlight = $('s-highlight'), sMax = $('s-max');
 sLang.replaceChildren(...LANGS.map(([code, name]) => option(code, name)));
 sLang2.replaceChildren(option('', t('none')), ...LANGS.map(([code, name]) => option(code, name)));
 
@@ -356,6 +356,7 @@ async function loadSettings() {
   sAdaptive.checked = s.adaptiveTheme;
   sBubble.checked = s.bubbleEnabled;
   sAuto.checked = s.autoTranslate;
+  sHighlight.checked = s.highlightSaved;
   sMax.value = s.maxChars;
 }
 const saveSetting = async (patch) => { await store.setSettings(patch); toast(t('optionSaved')); };
@@ -364,6 +365,7 @@ sLang2.addEventListener('change', () => saveSetting({ secondaryLang: sLang2.valu
 sBubble.addEventListener('change', () => saveSetting({ bubbleEnabled: sBubble.checked }));
 sAdaptive.addEventListener('change', () => saveSetting({ adaptiveTheme: sAdaptive.checked }));
 sAuto.addEventListener('change', () => saveSetting({ autoTranslate: sAuto.checked }));
+sHighlight.addEventListener('change', () => saveSetting({ highlightSaved: sHighlight.checked }));
 sMax.addEventListener('change', () => {
   const v = Math.max(20, Math.min(2000, Number(sMax.value) || 500));
   sMax.value = v;

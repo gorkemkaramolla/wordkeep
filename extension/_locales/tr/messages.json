@@ -299,6 +299,12 @@
   "settingsAutoTranslateHint": {
     "message": "Kapalıyken seçimin yanında küçük bir düğme çıkar, basınca kart açılır. Makale modu anında çeviriyi tek bir sayfa için açar."
   },
+  "settingsHighlight": {
+    "message": "Kaydettiğin kelimeleri okuduğun sayfalarda işaretle"
+  },
+  "settingsHighlightHint": {
+    "message": "Kayıtlı kelimelerin altı noktalı çizilir; anlamını görmek için üzerine gel. Tekrar zamanı gelen kelimeler renklenir, bakmadan önce kendini sınayabilirsin."
+  },
   "settingsSecondaryLang": {
     "message": "Metin zaten o dildeyse şu dile çevir"
   },

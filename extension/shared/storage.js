@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   bubbleEnabled: true,
   adaptiveTheme: true, // card takes the page's background, accent and font
   autoTranslate: false, // false: show a trigger button; true: open the card instantly everywhere
+  highlightSaved: true, // mark saved words on the pages you read
   maxChars: 500,
   retention: 0.9, // target recall probability for the memory model
 });
