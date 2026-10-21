@@ -104,6 +104,7 @@ function toast(msg) {
 }
 
 qEl.addEventListener('input', render);
+listEl.addEventListener('scroll', () => document.body.classList.toggle('scrolled', listEl.scrollTop > 2), { passive: true });
 $('btn-manager').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('btn-settings').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#settings') });

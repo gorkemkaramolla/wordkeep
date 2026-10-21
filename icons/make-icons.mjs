@@ -1,5 +1,5 @@
 // Zero-dependency icon generator. Run once: node icons/make-icons.mjs
-// Draws a rounded indigo tile with a white bookmark-like "W" mark.
+// Draws a rounded blue-to-indigo tile with a white bookmark-like "W" mark.
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -61,7 +61,7 @@ function pixel(x, y, size) {
   const tile = coverage(sdRoundRect(u, v, 0.5, 0.5, 0.5, 0.5, 0.22), aa);
   // vertical gradient indigo -> violet
   const t = v;
-  const bg = [Math.round(79 + (124 - 79) * t), Math.round(70 + (58 - 70) * t), Math.round(229 + (237 - 229) * t)];
+  const bg = [Math.round(10 + (88 - 10) * t), Math.round(132 + (86 - 132) * t), Math.round(255 + (214 - 255) * t)]; // #0A84FF -> #5856D6
   // "W" mark: four strokes
   const stroke = 0.085;
   const pts = [[0.24, 0.30], [0.35, 0.70], [0.50, 0.42], [0.65, 0.70], [0.76, 0.30]];

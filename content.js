@@ -38,63 +38,73 @@
   const CSS = `
     :host { all: initial; position: fixed; top: 0; left: 0; z-index: 2147483647; pointer-events: none; }
     * { box-sizing: border-box; }
-    .wk {
-      --bg: #ffffff; --fg: #111827; --muted: #6b7280; --line: rgba(17, 24, 39, 0.08);
-      --accent: #4f46e5; --accent-hover: #4338ca; --accent-fg: #ffffff; --ok: #059669;
-      --chip: #eef2ff; --chip-fg: #4338ca; --hover: rgba(17, 24, 39, 0.06);
-      --shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+    .wk, .toast {
+      --bg: rgba(255, 255, 255, 0.78); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.6); --fg-3: rgba(60, 60, 67, 0.3);
+      --line: rgba(0, 0, 0, 0.08); --edge: rgba(255, 255, 255, 0.7); --fill: rgba(120, 120, 128, 0.14); --fill-2: rgba(120, 120, 128, 0.22);
+      --accent: #007aff; --accent-hover: #0071e3; --accent-press: #0062c4; --green: #34c759;
+      --chip: rgba(0, 122, 255, 0.12); --chip-fg: #0066d6;
+      --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 36px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
       color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
-      .wk {
-        --bg: #1e1f24; --fg: #f3f4f6; --muted: #9ca3af; --line: rgba(255, 255, 255, 0.1);
-        --accent: #6366f1; --accent-hover: #818cf8; --accent-fg: #ffffff; --ok: #34d399;
-        --chip: rgba(99, 102, 241, 0.18); --chip-fg: #c7d2fe; --hover: rgba(255, 255, 255, 0.08);
-        --shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+      .wk, .toast {
+        --bg: rgba(44, 44, 46, 0.78); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.6); --fg-3: rgba(235, 235, 245, 0.3);
+        --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
+        --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
+        --chip: rgba(10, 132, 255, 0.22); --chip-fg: #6fb4ff;
+        --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
         color-scheme: dark;
       }
     }
     .wk {
       position: fixed; pointer-events: auto;
-      font: 500 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased; letter-spacing: 0;
-      color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
-      box-shadow: var(--shadow); width: max-content; min-width: 220px; max-width: 340px;
-      padding: 10px 10px 8px; opacity: 0; transform: translateY(4px) scale(0.98);
-      transition: opacity 120ms ease, transform 120ms ease; visibility: hidden;
+      font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      letter-spacing: -0.003em; -webkit-font-smoothing: antialiased;
+      color: var(--fg); background: var(--bg);
+      -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+      border-radius: 14px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
+      width: max-content; min-width: 224px; max-width: 340px; padding: 11px 11px 9px;
+      opacity: 0; transform: scale(0.94); transform-origin: var(--origin, 50% 0%); visibility: hidden;
+      transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
     }
-    .wk.show { opacity: 1; transform: none; visibility: visible; }
+    .wk.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
     .wk.measure { visibility: hidden; opacity: 0; transition: none; }
-    .src { color: var(--muted); font-weight: 500; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
-    .tr { margin-top: 3px; padding: 0 2px; font-weight: 600; font-size: 14px; line-height: 1.4; max-height: 7.2em; overflow: auto; overflow-wrap: anywhere; }
-    .tr.muted { color: var(--muted); font-weight: 500; }
-    .tr.pending { color: var(--muted); font-weight: 500; }
+    .src { color: var(--fg-2); font-size: 12px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
+    .tr { margin-top: 2px; padding: 0 3px; font-weight: 600; font-size: 15px; letter-spacing: -0.012em; line-height: 1.35; max-height: 6.75em; overflow: auto; overflow-wrap: anywhere; }
+    .tr.muted { color: var(--fg-2); font-weight: 500; font-size: 13px; letter-spacing: -0.003em; }
+    .tr.pending { color: var(--fg-3); font-weight: 500; font-size: 13px; letter-spacing: -0.003em; }
     .tr.pending::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
     @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-    .row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
-    .chip { font-size: 11px; font-weight: 600; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+    .row { display: flex; align-items: center; gap: 4px; margin-top: 9px; }
+    .chip { font-size: 11px; font-weight: 600; letter-spacing: 0.005em; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 3px 8px; white-space: nowrap; margin-right: 2px; }
     .spacer { flex: 1; }
-    button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 8px; font: inherit; font-weight: 600; transition: background 100ms ease, color 100ms ease, transform 80ms ease; }
-    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    button:active { transform: scale(0.97); }
-    .save { background: var(--accent); color: var(--accent-fg); padding: 6px 12px; min-width: 76px; }
+    button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 600; letter-spacing: -0.005em; line-height: 1; -webkit-user-select: none; user-select: none;
+      transition: background 100ms cubic-bezier(0.22, 1, 0.36, 1), color 100ms, transform 100ms cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+    button:focus-visible { box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.4); }
+    button:active { transform: scale(0.96); transition-duration: 60ms; }
+    .save { background: var(--accent); color: #fff; height: 30px; padding: 0 14px; min-width: 78px; border-radius: 8px; margin-left: 4px; white-space: nowrap; }
     .save:hover { background: var(--accent-hover); }
-    .save[disabled] { cursor: default; background: var(--ok); }
-    .icon { width: 28px; height: 28px; color: var(--muted); }
-    .icon:hover { background: var(--hover); color: var(--fg); }
-    .icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .save:active { background: var(--accent-press); }
+    .save[disabled] { cursor: default; background: var(--green); transform: none; }
+    .icon { width: 28px; height: 28px; border-radius: 50%; color: var(--fg-2); }
+    .icon:hover { background: var(--fill); color: var(--fg); }
+    .icon:active { background: var(--fill-2); transform: scale(0.92); }
+    .icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
     .toast {
-      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(8px);
-      pointer-events: none; opacity: 0; transition: opacity 160ms ease, transform 160ms ease;
-      font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      color: #fff; background: #111827; border-radius: 999px; padding: 8px 14px; max-width: 70vw;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25); display: flex; align-items: center; gap: 8px;
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px) scale(0.98);
+      pointer-events: none; opacity: 0;
+      transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.005em;
+      color: var(--fg); background: var(--bg); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+      border-radius: 999px; padding: 9px 16px; max-width: 70vw;
+      box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge); display: flex; align-items: center; gap: 8px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-    .toast b { font-weight: 600; color: #a5b4fc; }
-    .toast .dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; flex: none; }
-    @media (prefers-reduced-motion: reduce) { .wk, .toast, button { transition: none; } .tr.pending::after { animation: none; content: "…"; } }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    .toast b { font-weight: 600; color: var(--accent); }
+    .toast .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2); }
+    @media (prefers-reduced-motion: reduce) { .wk, .toast, button { transition: opacity 120ms ease !important; transform: none !important; } .tr.pending::after { animation: none; content: "…"; } }
+    @media (prefers-reduced-transparency: reduce) { .wk, .toast { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   `;
 
   const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
@@ -227,6 +237,9 @@
     if (top < pad) top = Math.min(Math.max(pad, rect.bottom + gap), window.innerHeight - h - pad);
     let left = rect.left + rect.width / 2 - w / 2;
     left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
+    const below = top >= rect.bottom;
+    const anchorX = Math.max(12, Math.min(w - 12, rect.left + rect.width / 2 - left));
+    card.style.setProperty('--origin', `${Math.round(anchorX)}px ${below ? '0%' : '100%'}`);
     card.style.top = `${Math.round(top)}px`;
     card.style.left = `${Math.round(left)}px`;
   }
@@ -257,7 +270,7 @@
     if (entry.translation && !snapshot.translation) setTranslation(entry.translation);
     saveBtn.replaceChildren();
     saveBtn.insertAdjacentHTML('afterbegin', ICON_CHECK);
-    saveBtn.append(document.createTextNode(' ' + (deduped ? t('alreadySaved') : t('saved'))));
+    saveBtn.append(document.createTextNode(' ' + t('saved')));
     if (deduped) {
       chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', entry.seenCount)}`;
       chipEl.hidden = false;

@@ -31,21 +31,22 @@
     <main class="main">
       <!-- ===== Manager ===== -->
       <section id="panel-manager" class="panel" role="tabpanel">
+        <h1 class="page-title" data-i18n="manager"></h1>
         <div class="toolbar">
           <label class="search grow">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input class="input" id="q" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
           </label>
-          <select class="input w-auto" id="f-type" aria-label="type">
-            <option value="" data-i18n="filterAll"></option>
-            <option value="word" data-i18n="filterWords"></option>
-            <option value="sentence" data-i18n="filterSentences"></option>
-          </select>
-          <select class="input w-auto" id="f-status" aria-label="status">
-            <option value="" data-i18n="filterAll"></option>
-            <option value="learning" data-i18n="statusLearning"></option>
-            <option value="known" data-i18n="statusKnown"></option>
-          </select>
+          <div class="segmented" id="f-type" role="radiogroup">
+            <button type="button" role="radio" data-value="" data-i18n="filterAll"></button>
+            <button type="button" role="radio" data-value="word" data-i18n="filterWords"></button>
+            <button type="button" role="radio" data-value="sentence" data-i18n="filterSentences"></button>
+          </div>
+          <div class="segmented" id="f-status" role="radiogroup">
+            <button type="button" role="radio" data-value="" data-i18n="filterAll"></button>
+            <button type="button" role="radio" data-value="learning" data-i18n="statusLearning"></button>
+            <button type="button" role="radio" data-value="known" data-i18n="statusKnown"></button>
+          </div>
           <select class="input w-auto" id="f-tag" aria-label="tag"></select>
           <select class="input w-auto" id="sort" aria-label="sort">
             <option value="newest" data-i18n="sortNewest"></option>
@@ -96,6 +97,7 @@
 
       <!-- ===== Settings ===== -->
       <section id="panel-settings" class="panel" role="tabpanel" hidden>
+        <h1 class="page-title" data-i18n="settings"></h1>
         <h2 data-i18n="settingsGeneral"></h2>
         <div class="card settings">
           <div class="setting">
@@ -133,7 +135,7 @@
             <div class="inline">
               <button class="btn" id="btn-export-json-2"><span data-i18n="exportJson"></span></button>
               <button class="btn" id="btn-import-2"><span data-i18n="importJson"></span></button>
-              <button class="btn danger" id="btn-clear"><span data-i18n="clearAll"></span></button>
+              <button class="btn danger tinted" id="btn-clear"><span data-i18n="clearAll"></span></button>
             </div>
           </div>
         </div>

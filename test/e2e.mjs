@@ -184,10 +184,18 @@ await opts.screenshot({ path: OUT + '9-settings.png', fullPage: true });
 
 // dark mode
 await opts.emulateMedia({ colorScheme: 'dark' });
+await opts.reload(); // Chromium keeps stale computed custom properties after a live scheme switch
+await opts.waitForTimeout(300);
 await opts.locator('#tab-manager').click();
 await opts.waitForTimeout(200);
 await opts.screenshot({ path: OUT + '10-options-dark.png', fullPage: true });
 await popup.emulateMedia({ colorScheme: 'dark' });
+await popup.reload();
+await popup.waitForTimeout(300);
+log('dark popup computed:', JSON.stringify(await popup.evaluate(() => {
+  const cs = (sel, prop) => getComputedStyle(document.querySelector(sel)).getPropertyValue(prop);
+  return { scheme: matchMedia('(prefers-color-scheme: dark)').matches, body: cs('body', 'background-color'), q: cs('#q', 'background-color'), qColor: cs('#q', 'color'), gear: cs('#btn-settings', 'color'), focused: document.activeElement?.id };
+})));
 await popup.screenshot({ path: OUT + '11-popup-dark.png' });
 
 log('page errors:', errors.length ? errors : 'none');

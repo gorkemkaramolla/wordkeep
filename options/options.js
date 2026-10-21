@@ -28,8 +28,22 @@ let all = [];
 const selected = new Set();
 let editingId = null;
 
+/** Segmented control: exposes .value and fires 'input' like a form control. */
+function segmented(el) {
+  const buttons = [...el.querySelectorAll('button')];
+  const api = {
+    el,
+    get value() { return el.dataset.value || ''; },
+    set value(v) { el.dataset.value = v; buttons.forEach((b) => { const on = b.dataset.value === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); },
+    addEventListener: (type, fn) => el.addEventListener(type, fn),
+  };
+  buttons.forEach((b) => b.addEventListener('click', () => { if (api.value === b.dataset.value) return; api.value = b.dataset.value; el.dispatchEvent(new Event('input')); }));
+  api.value = '';
+  return api;
+}
+
 const els = {
-  q: $('q'), fType: $('f-type'), fStatus: $('f-status'), fTag: $('f-tag'), sort: $('sort'),
+  q: $('q'), fType: segmented($('f-type')), fStatus: segmented($('f-status')), fTag: $('f-tag'), sort: $('sort'),
   rows: $('rows'), empty: $('empty'), noResults: $('no-results'), foot: $('foot'), navCount: $('nav-count'),
   bulk: $('bulk'), bulkCount: $('bulk-count'), checkAll: $('check-all'),
 };
