@@ -127,6 +127,7 @@
     .tr.pending::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
     @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
     .row { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
+    .lang { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-3); white-space: nowrap; margin-right: 8px; padding-left: 2px; font-variant-numeric: tabular-nums; }
     .chip { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 4px 9px; white-space: nowrap; margin-right: 4px; }
     .spacer { flex: 1; }
     button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 ${FONT}; letter-spacing: -0.006em; -webkit-user-select: none; user-select: none;
@@ -165,7 +166,7 @@
   const ICON_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';
   const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
 
-  let host, root, card, trigger, srcEl, trEl, chipEl, saveBtn, copyBtn, toastEl;
+  let host, root, card, trigger, srcEl, trEl, chipEl, langEl, saveBtn, copyBtn, toastEl;
 
   function ensureUI() {
     if (host) return;
@@ -189,6 +190,7 @@
     srcEl = document.createElement('div'); srcEl.className = 'src';
     trEl = document.createElement('div'); trEl.className = 'tr';
     const row = document.createElement('div'); row.className = 'row';
+    langEl = document.createElement('span'); langEl.className = 'lang'; langEl.hidden = true;
     chipEl = document.createElement('span'); chipEl.className = 'chip'; chipEl.hidden = true;
     const spacer = document.createElement('span'); spacer.className = 'spacer';
     copyBtn = iconButton(ICON_COPY, t('copy'));
@@ -196,7 +198,7 @@
     saveBtn = document.createElement('button');
     saveBtn.className = 'save';
     saveBtn.textContent = t('save');
-    row.append(chipEl, spacer, copyBtn, closeBtn, saveBtn);
+    row.append(langEl, chipEl, spacer, copyBtn, closeBtn, saveBtn);
     card.append(srcEl, trEl, row);
 
     toastEl = document.createElement('div');
@@ -262,6 +264,7 @@
     srcEl.textContent = text;
     srcEl.title = text;
     chipEl.hidden = true;
+    langEl.hidden = true;
     saveBtn.disabled = false;
     saveBtn.textContent = t('save');
 
@@ -273,6 +276,9 @@
       if (r.ok) {
         current.translation = r.data.translation;
         setTranslation(r.data.translation);
+        const from = (r.data.detectedLang || '').toUpperCase(), to = (r.data.to || '').toUpperCase();
+        langEl.textContent = from && to ? `${from} → ${to}` : to;
+        langEl.hidden = !to;
       } else {
         setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
       }
@@ -303,12 +309,18 @@
 
   function placeTrigger() {
     if (!current) return;
-    const r = current.endRect, size = 32, gap = 6;
-    let left = r.right + gap;
-    let top = r.top - size - 2;
-    let originX = '0%', originY = '100%';
-    if (left + size > window.innerWidth - PAD) { left = r.right - size; originX = '100%'; }
-    if (top < PAD) { top = r.bottom + gap; originY = '0%'; }
+    const f = current.focus || { x: current.endRect.right, top: current.endRect.top, bottom: current.endRect.bottom, side: 'right' };
+    const size = 32, gap = 6;
+    let left, top, originX, originY;
+    if (f.side === 'left') { left = f.x - size - gap; top = f.top - size - 2; originX = '100%'; originY = '100%'; }
+    else if (f.side === 'above') { left = f.x - size / 2; top = f.top - size - gap; originX = '50%'; originY = '100%'; }
+    else if (f.side === 'below') { left = f.x - size / 2; top = f.bottom + gap; originX = '50%'; originY = '0%'; }
+    else { left = f.x + gap; top = f.top - size - 2; originX = '0%'; originY = '100%'; }
+    // keep it on screen; when flipping, grow from the side that still touches the text
+    if (left + size > window.innerWidth - PAD) { left = f.x - size - gap; originX = '100%'; }
+    if (left < PAD) { left = f.x + gap; originX = '0%'; }
+    if (top < PAD) { top = f.bottom + gap; originY = '0%'; }
+    if (top + size > window.innerHeight - PAD) { top = f.top - size - gap; originY = '100%'; }
     left = Math.max(PAD, Math.min(left, window.innerWidth - size - PAD));
     top = Math.max(PAD, Math.min(top, window.innerHeight - size - PAD));
     trigger.style.setProperty('--origin', `${originX} ${originY}`);
@@ -550,9 +562,52 @@
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 || r.height > 0);
     const endRect = rects.length ? rects[rects.length - 1] : rect;
+    const focus = focusPoint(sel, rects.length ? rects : [rect]);
     let theme = null;
     if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
-    return { text, rect, endRect, theme, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+    return { text, rect, endRect, focus, theme, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+  }
+
+  /**
+   * Where the selection ended (the focus caret: where the pointer was released or the
+   * keyboard stopped), and on which side of it the text is NOT. Works for backward
+   * selections, right-to-left scripts and vertical writing modes alike, because it only
+   * compares the caret with the line box that contains it.
+   */
+  function focusPoint(sel, rects) {
+    let caret = null;
+    try {
+      const r = document.createRange();
+      r.setStart(sel.focusNode, sel.focusOffset);
+      r.collapse(true);
+      const list = r.getClientRects();
+      caret = list.length ? list[0] : r.getBoundingClientRect();
+      if (!caret || (caret.width === 0 && caret.height === 0)) caret = null;
+    } catch { caret = null; }
+
+    let backward = false;
+    try {
+      const pos = sel.anchorNode.compareDocumentPosition(sel.focusNode);
+      backward = pos === 0 ? sel.focusOffset < sel.anchorOffset : !!(pos & Node.DOCUMENT_POSITION_PRECEDING);
+    } catch { /* keep forward */ }
+
+    const el = sel.focusNode?.nodeType === 1 ? sel.focusNode : sel.focusNode?.parentElement;
+    const vertical = /^vertical|^sideways/.test(el ? getComputedStyle(el).writingMode : '');
+
+    if (!caret) {
+      // No caret box (focus on an element boundary): use the first/last line box instead.
+      const line = backward ? rects[0] : rects[rects.length - 1];
+      const rtl = el && getComputedStyle(el).direction === 'rtl';
+      const atStart = backward !== !!rtl; // start of a line is on the right in RTL
+      caret = { left: atStart ? line.left : line.right, right: atStart ? line.left : line.right, top: line.top, bottom: line.bottom, width: 0, height: line.height };
+    }
+    const cy = (caret.top + caret.bottom) / 2, cx = (caret.left + caret.right) / 2;
+    const line = rects.find((r) => cy >= r.top - 1 && cy <= r.bottom + 1 && cx >= r.left - 1 && cx <= r.right + 1)
+      || rects.find((r) => cy >= r.top - 1 && cy <= r.bottom + 1) || rects[backward ? 0 : rects.length - 1];
+    let side;
+    if (vertical) side = cy >= (line.top + line.bottom) / 2 ? 'below' : 'above';
+    else side = cx >= (line.left + line.right) / 2 ? 'right' : 'left';
+    return { x: cx, top: caret.top, bottom: caret.bottom, side };
   }
 
   function extractContext(range, text) {
@@ -585,7 +640,7 @@
     if (!s || s.text.length > settings.maxChars) { hideAll(); return; }
     if (current && current.text === s.text) {
       // same selection: just follow it
-      Object.assign(current, { rect: s.rect, endRect: s.endRect });
+      Object.assign(current, { rect: s.rect, endRect: s.endRect, focus: s.focus });
       cardOpen ? placeCard() : placeTrigger();
       return;
     }
@@ -598,7 +653,7 @@
     if (!current) return;
     const s = readSelection();
     if (!s || s.text !== current.text) { hideAll(); return; }
-    Object.assign(current, { rect: s.rect, endRect: s.endRect });
+    Object.assign(current, { rect: s.rect, endRect: s.endRect, focus: s.focus });
     cardOpen ? placeCard() : placeTrigger();
   }
 

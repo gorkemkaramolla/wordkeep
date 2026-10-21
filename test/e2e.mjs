@@ -21,6 +21,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="theme
 <p id="p1">A service worker is an event-driven worker registered against an origin and a path. It takes the form of a JavaScript file that can control the web page it is associated with, intercepting and modifying navigation and resource requests, and caching resources in a very granular fashion.</p>
 <p id="p2">Service workers are ubiquitous in modern progressive web apps. They run in a separate thread and are therefore non-blocking.</p>
 <div id="darkbox" style="background:#0f172a;color:#e2e8f0;padding:24px;border-radius:12px;font-family:Georgia,serif"><p id="p4">Inside this dark panel the card should turn dark and borrow the page's violet accent and serif font.</p><a href="#">a violet link</a></div>
+<p id="ar" dir="rtl" lang="ar" style="font-size:18px">هذه جملة عربية للاختبار تُكتب من اليمين إلى اليسار.</p>
 <textarea id="ta" rows="3" cols="60">Selecting text inside this textarea must not show the bubble.</textarea>
 <p id="p3" style="margin-top:900px">Bottom paragraph: the bubble must flip above this selection near the viewport edge.</p>
 </body></html>`;
@@ -96,7 +97,7 @@ await page.screenshot({ path: OUT + '0-trigger.png' });
 await triggerBtn.click();
 await bubble.waitFor({ state: 'visible', timeout: 3000 });
 await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
-log('bubble src:', await page.locator('wordkeep-bubble .src').innerText(), '| tr:', await page.locator('wordkeep-bubble .tr').innerText());
+log('bubble src:', await page.locator('wordkeep-bubble .src').innerText(), '| tr:', await page.locator('wordkeep-bubble .tr').innerText(), '| lang:', await page.locator('wordkeep-bubble .lang').innerText());
 await page.screenshot({ path: OUT + '1-bubble-word.png' });
 
 await page.locator('wordkeep-bubble .save').click();
@@ -168,6 +169,28 @@ await sw.evaluate(async (tabId) => {
   await chrome.storage.session.set({ articleTabs: {} });
   try { await chrome.tabs.sendMessage(tabId, { type: 'ARTICLE_MODE', on: false }); } catch {}
 }, testTabId);
+
+// trigger follows the end of the selection: forward drag -> right, backward drag -> left, RTL -> left
+async function drag(selector, word, backward) {
+  const b = await page.evaluate(({ selector, word }) => { const el = document.querySelector(selector); const n = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.includes(word)); const i = n.textContent.indexOf(word); const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + word.length); const k = r.getBoundingClientRect(); return { l: k.left, r: k.right, y: k.top + k.height / 2 }; }, { selector, word });
+  const [x0, x1] = backward ? [b.r - 1, b.l + 1] : [b.l + 1, b.r - 1];
+  await page.mouse.click(30, 30); // clear any selection first: pressing on selected text starts a text drag, not a new selection
+  await triggerBtn.waitFor({ state: 'hidden', timeout: 3000 });
+  await page.mouse.move(x0, b.y); await page.mouse.down(); await page.mouse.move(x1, b.y, { steps: 6 }); await page.mouse.up();
+  await triggerBtn.waitFor({ state: 'visible', timeout: 3000 });
+  await page.waitForTimeout(350);
+  const tb = await triggerBtn.boundingBox();
+  return { triggerCenter: Math.round(tb.x + tb.width / 2), selLeft: Math.round(b.l), selRight: Math.round(b.r) };
+}
+let d = await drag('#p2', 'progressive', false); log('forward drag  -> trigger right of selection:', d.triggerCenter > d.selRight, JSON.stringify(d));
+await page.keyboard.press('Escape');
+d = await drag('#p2', 'progressive', true); log('backward drag -> trigger left of selection:', d.triggerCenter < d.selLeft, JSON.stringify(d));
+await page.keyboard.press('Escape');
+await triggerBtn.waitFor({ state: 'hidden', timeout: 3000 });
+await selectWord('#ar', 'عربية'); await triggerBtn.waitFor({ state: 'visible', timeout: 3000 }); await page.waitForTimeout(350);
+{ const tb = await triggerBtn.boundingBox(); const k = await page.evaluate(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(); return { l: r.left, r: r.right }; }); log('RTL forward   -> trigger left of selection:', tb.x + tb.width / 2 < k.l, JSON.stringify({ t: Math.round(tb.x + tb.width / 2), l: Math.round(k.l), r: Math.round(k.r) })); }
+await page.screenshot({ path: OUT + '0b-trigger-rtl.png' });
+await page.keyboard.press('Escape');
 
 // page-aware theme: dark section with a violet theme-color
 await openCard('#p4', 'borrow');
