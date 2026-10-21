@@ -104,7 +104,7 @@ await page.screenshot({ path: OUT + '1-bubble-word.png' });
 
 await page.locator('wordkeep-bubble .save').click();
 await page.waitForTimeout(400);
-log('after save button:', await page.locator('wordkeep-bubble .save').innerText());
+log('after save button:', await page.locator('wordkeep-bubble .save').getAttribute('title'));
 await page.screenshot({ path: OUT + '2-bubble-saved.png' });
 await page.waitForTimeout(1500);
 log('bubble hidden after save:', !(await bubble.isVisible()));
@@ -122,7 +122,7 @@ await page.waitForTimeout(800);
 log('dedupe chip:', await page.locator('wordkeep-bubble .chip').innerText().catch(() => '(none)'));
 await page.locator('wordkeep-bubble .save').click();
 await page.waitForTimeout(400);
-log('dedupe save label:', await page.locator('wordkeep-bubble .save').innerText());
+log('dedupe save label:', await page.locator('wordkeep-bubble .save').getAttribute('title'));
 await page.screenshot({ path: OUT + '4-bubble-dedupe.png' });
 await page.keyboard.press('Escape');
 await page.waitForTimeout(300);

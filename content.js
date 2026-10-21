@@ -54,7 +54,7 @@
   const CSS = `
     :host { all: initial; position: fixed; top: 0; left: 0; z-index: 2147483647; pointer-events: none; }
     * { box-sizing: border-box; }
-    .wk, .trigger, .toast {
+    .wk, .arrow, .trigger, .toast {
       --bg: rgba(255, 255, 255, 0.82); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.64); --fg-3: rgba(60, 60, 67, 0.32);
       --line: rgba(0, 0, 0, 0.08); --edge: rgba(255, 255, 255, 0.7); --fill: rgba(120, 120, 128, 0.14); --fill-2: rgba(120, 120, 128, 0.22);
       --accent: #007aff; --accent-hover: #0071e3; --accent-press: #0062c4; --green: #34c759;
@@ -63,7 +63,7 @@
       --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
       color-scheme: light;
     }
-    .wk.dark, .trigger.dark, .toast.dark {
+    .wk.dark, .arrow.dark, .trigger.dark, .toast.dark {
       --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
       --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
       --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
@@ -73,7 +73,7 @@
       color-scheme: dark;
     }
     @media (prefers-color-scheme: dark) {
-      .wk:not(.light), .trigger:not(.light), .toast:not(.light) {
+      .wk:not(.light), .arrow:not(.light), .trigger:not(.light), .toast:not(.light) {
         --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
         --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
         --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
@@ -112,6 +112,13 @@
     }
     .wk:not(.show) { pointer-events: none; }
     .wk.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+    .arrow {
+      position: fixed; width: 18px; height: 9px; pointer-events: none; z-index: 1;
+      opacity: 0; visibility: hidden; transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
+    }
+    .arrow.down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+    .arrow.up { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+    .arrow.show { opacity: 1; visibility: visible; transition-delay: 0s; }
     .wk.measure { visibility: hidden; opacity: 0; transition: none; }
     .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px; }
     .src {
@@ -168,15 +175,13 @@
     @media (prefers-reduced-transparency: reduce) { .material { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   `;
 
-  const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-  const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
   const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
   const ICON_MARK_SMALL = '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
   const ICON_PLUS = '<svg class="state" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
   const ICON_SPIN = '<svg class="state" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
   const ICON_DONE = '<svg class="state" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
 
-  let host, root, card, trigger, srcEl, trEl, altsEl, chipEl, langEl, saveBtn, copyBtn, toastEl;
+  let host, root, card, arrow, trigger, srcEl, trEl, altsEl, chipEl, langEl, saveBtn, toastEl;
 
   function ensureUI() {
     if (host) return;
@@ -206,20 +211,21 @@
     const row = document.createElement('div'); row.className = 'row';
     chipEl = document.createElement('span'); chipEl.className = 'chip'; chipEl.hidden = true;
     const spacer = document.createElement('span'); spacer.className = 'spacer';
-    copyBtn = iconButton(ICON_COPY, t('copy'));
-    const closeBtn = iconButton(ICON_CLOSE, t('close'));
     saveBtn = document.createElement('button');
     saveBtn.className = 'save';
     saveBtn.type = 'button';
     setSaveState('idle');
-    row.append(chipEl, spacer, copyBtn, closeBtn, saveBtn);
+    row.append(chipEl, spacer, saveBtn);
     card.append(head, trEl, altsEl, row);
+
+    arrow = document.createElement('div');
+    arrow.className = 'arrow material';
 
     toastEl = document.createElement('div');
     toastEl.className = 'toast material';
     toastEl.setAttribute('role', 'status');
 
-    root.append(style, trigger, card, toastEl);
+    root.append(style, trigger, card, arrow, toastEl);
     (document.documentElement || document.body).appendChild(host);
 
     // keep the page selection alive while interacting with our UI
@@ -229,8 +235,6 @@
     }
     trigger.addEventListener('click', () => { if (current) openCard(); });
     saveBtn.addEventListener('click', onSave);
-    copyBtn.addEventListener('click', onCopy);
-    closeBtn.addEventListener('click', hideAll);
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAll(); });
   }
 
@@ -241,16 +245,6 @@
     saveBtn.disabled = state !== 'idle';
     saveBtn.title = label;
     saveBtn.setAttribute('aria-label', label);
-  }
-
-  function iconButton(svg, label) {
-    const b = document.createElement('button');
-    b.className = 'icon';
-    b.type = 'button';
-    b.innerHTML = svg; // static markup, never user data
-    b.setAttribute('aria-label', label);
-    b.title = label;
-    return b;
   }
 
   /* ---------- state ---------- */
@@ -270,6 +264,7 @@
     applyTheme(sel.theme);
     cardOpen = false;
     card.classList.remove('show');
+    arrow.classList.remove('show');
     placeTrigger();
     trigger.classList.add('show');
     scheduleRecheck();
@@ -328,6 +323,7 @@
 
     placeCard();
     card.classList.add('show');
+    arrow.classList.add('show');
     scheduleRecheck();
   }
 
@@ -401,7 +397,7 @@
     card.classList.add('measure');
     const w = card.offsetWidth, h = card.offsetHeight;
     card.classList.remove('measure');
-    const gap = 10;
+    const gap = 14;
     let left = rect.left + rect.width / 2 - w / 2;
     left = Math.max(PAD, Math.min(left, window.innerWidth - w - PAD));
     const above = rect.top - h - gap, below = rect.bottom + gap;
@@ -413,10 +409,15 @@
     else if (fitsBelow) top = below;
     else top = Math.max(PAD, Math.min(above, window.innerHeight - h - PAD));
     const isBelow = top >= rect.bottom;
-    const anchorX = Math.max(14, Math.min(w - 14, rect.left + rect.width / 2 - left));
+    const anchorX = Math.max(18, Math.min(w - 18, rect.left + rect.width / 2 - left));
     card.style.setProperty('--origin', `${Math.round(anchorX)}px ${isBelow ? '0%' : '100%'}`);
     card.style.top = `${Math.round(top)}px`;
     card.style.left = `${Math.round(left)}px`;
+    // arrow: overlaps the card edge by 1px so there is no seam and the hairline is covered
+    arrow.classList.toggle('down', !isBelow);
+    arrow.classList.toggle('up', isBelow);
+    arrow.style.left = `${Math.round(left + anchorX - 9)}px`;
+    arrow.style.top = `${Math.round(isBelow ? top - 8 : top + h - 1)}px`;
   }
 
   function hideAll() {
@@ -426,6 +427,7 @@
     clearTimeout(translateTimer);
     clearTimeout(hideTimer);
     card.classList.remove('show');
+    arrow.classList.remove('show');
     trigger.classList.remove('show');
     current = null;
     cardOpen = false;
@@ -451,22 +453,6 @@
     }
     placeCard();
     hideTimer = setTimeout(hideAll, 1400);
-  }
-
-  async function onCopy() {
-    if (!current) return;
-    const text = current.translation ? `${current.text} — ${current.translation}` : current.text;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch { /* ignore */ }
-      ta.remove();
-    }
-    copyBtn.title = t('copied');
-    setTimeout(() => { if (copyBtn) copyBtn.title = t('copy'); }, 1200);
   }
 
   /* ---------- page-aware theme ---------- */
@@ -575,7 +561,7 @@
 
   function applyTheme(theme) {
     ensureUI();
-    const els = [card, trigger, toastEl];
+    const els = [card, arrow, trigger, toastEl];
     const vars = ['--bg', '--bg-solid', '--fg', '--fg-2', '--fg-3', '--line', '--edge', '--fill', '--fill-2', '--accent', '--accent-hover', '--accent-press', '--chip', '--chip-fg', '--page-font'];
     for (const el of els) {
       el.classList.remove('light', 'dark');
