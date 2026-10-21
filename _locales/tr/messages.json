@@ -307,5 +307,11 @@
   },
   "none": {
     "message": "Yok"
+  },
+  "settingsAdaptive": {
+    "message": "Sayfanın görünümüne uy"
+  },
+  "settingsAdaptiveHint": {
+    "message": "Kart sayfanın arka planını, vurgu rengini ve yazı tipini alır; okuduğun şeyin bir parçası gibi durur."
   }
 }

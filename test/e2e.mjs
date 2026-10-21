@@ -15,11 +15,12 @@ mkdirSync(SHOTS, { recursive: true });
 const OUT = SHOTS + (process.env.UI_LANG ? process.env.UI_LANG + '-' : '');
 const log = (...a) => console.log('[e2e]', ...a);
 
-const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Test doc — WordKeep</title>
+const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="theme-color" content="#6d28d9"><title>Test doc — WordKeep</title>
 <style>body{font:16px/1.6 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}</style></head>
 <body><h1>Service workers</h1>
 <p id="p1">A service worker is an event-driven worker registered against an origin and a path. It takes the form of a JavaScript file that can control the web page it is associated with, intercepting and modifying navigation and resource requests, and caching resources in a very granular fashion.</p>
 <p id="p2">Service workers are ubiquitous in modern progressive web apps. They run in a separate thread and are therefore non-blocking.</p>
+<div id="darkbox" style="background:#0f172a;color:#e2e8f0;padding:24px;border-radius:12px;font-family:Georgia,serif"><p id="p4">Inside this dark panel the card should turn dark and borrow the page's violet accent and serif font.</p><a href="#">a violet link</a></div>
 <textarea id="ta" rows="3" cols="60">Selecting text inside this textarea must not show the bubble.</textarea>
 <p id="p3" style="margin-top:900px">Bottom paragraph: the bubble must flip above this selection near the viewport edge.</p>
 </body></html>`;
@@ -167,6 +168,19 @@ await sw.evaluate(async (tabId) => {
   await chrome.storage.session.set({ articleTabs: {} });
   try { await chrome.tabs.sendMessage(tabId, { type: 'ARTICLE_MODE', on: false }); } catch {}
 }, testTabId);
+
+// page-aware theme: dark section with a violet theme-color
+await openCard('#p4', 'borrow');
+await page.waitForTimeout(500);
+const themed = await page.evaluate(() => { const c = document.querySelector('wordkeep-bubble').shadowRoot.querySelector('.wk'); const cs = getComputedStyle(c); return { dark: c.classList.contains('dark'), bg: c.style.getPropertyValue('--bg'), accent: c.style.getPropertyValue('--accent'), font: cs.getPropertyValue('--page-font').slice(0, 20), saveBg: getComputedStyle(c.querySelector('.save')).backgroundColor }; });
+log('adaptive theme:', JSON.stringify(themed));
+await page.screenshot({ path: OUT + '3c-adaptive-dark.png' });
+await page.keyboard.press('Escape');
+await openCard('#p1', 'registered');
+await page.waitForTimeout(400);
+log('adaptive on light page:', JSON.stringify(await page.evaluate(() => { const c = document.querySelector('wordkeep-bubble').shadowRoot.querySelector('.wk'); return { light: c.classList.contains('light'), accent: c.style.getPropertyValue('--accent') }; })));
+await page.screenshot({ path: OUT + '3d-adaptive-light.png' });
+await page.keyboard.press('Escape');
 
 // bottom edge flip
 await page.evaluate(() => document.querySelector('#p3').scrollIntoView({ block: 'end' }));

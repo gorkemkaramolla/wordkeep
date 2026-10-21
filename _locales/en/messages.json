@@ -307,5 +307,11 @@
   },
   "none": {
     "message": "None"
+  },
+  "settingsAdaptive": {
+    "message": "Match the page's look"
+  },
+  "settingsAdaptiveHint": {
+    "message": "The card takes the page's background, accent color and font, so it feels like part of what you're reading."
   }
 }

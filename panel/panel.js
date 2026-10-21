@@ -130,6 +130,7 @@ function toast(msg) {
 
 qEl.addEventListener('input', render);
 $('btn-manager').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('btn-close').addEventListener('click', () => window.close()); // side panel pages may close themselves
 $('btn-settings').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#settings') });
 });

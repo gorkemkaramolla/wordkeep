@@ -32,7 +32,7 @@
     });
 
   /* ---------- settings ---------- */
-  let settings = { bubbleEnabled: true, autoTranslate: false, maxChars: 500, articleMode: false };
+  let settings = { bubbleEnabled: true, adaptiveTheme: true, autoTranslate: false, maxChars: 500, articleMode: false };
   send({ type: 'GET_SETTINGS' }).then((r) => {
     if (r.ok) settings = { ...settings, ...r.data };
   });
@@ -63,8 +63,17 @@
       --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
       color-scheme: light;
     }
+    .wk.dark, .trigger.dark, .toast.dark {
+      --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
+      --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
+      --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
+      --chip: rgba(10, 132, 255, 0.22); --chip-fg: #6fb4ff;
+      --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+      --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
+      color-scheme: dark;
+    }
     @media (prefers-color-scheme: dark) {
-      .wk, .trigger, .toast {
+      .wk:not(.light), .trigger:not(.light), .toast:not(.light) {
         --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
         --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
         --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
@@ -93,7 +102,8 @@
     /* card */
     .wk {
       position: fixed; pointer-events: auto;
-      font: 400 14px/1.45 ${FONT}; letter-spacing: -0.006em; -webkit-font-smoothing: antialiased;
+      font: 400 14px/1.45 ${FONT}; letter-spacing: -0.006em;
+      --page-font: ${FONT}; -webkit-font-smoothing: antialiased;
       color: var(--fg); border-radius: 16px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
       width: max-content; min-width: 260px; max-width: min(440px, calc(100vw - 24px)); padding: 14px 14px 12px;
       opacity: 0; transform: scale(0.94); transform-origin: var(--origin, 50% 0%); visibility: hidden;
@@ -106,6 +116,7 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
     }
     .wk.word .src { font-size: 13px; }
+    .src, .tr { font-family: var(--page-font); }
     .tr { margin-top: 6px; padding: 0 2px; overflow-wrap: anywhere; max-height: min(42vh, 320px); overflow: auto; overscroll-behavior: contain; }
     .wk.word .tr { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
     .wk.sentence .tr { font-size: 15px; font-weight: 400; letter-spacing: -0.008em; line-height: 1.5; }
@@ -229,6 +240,7 @@
     ensureUI();
     clearTimeout(hideTimer);
     current = { ...sel, translation: '' };
+    applyTheme(sel.theme);
     cardOpen = false;
     card.classList.remove('show');
     placeTrigger();
@@ -374,6 +386,144 @@
     setTimeout(() => { if (copyBtn) copyBtn.title = t('copy'); }, 1200);
   }
 
+  /* ---------- page-aware theme ---------- */
+
+  const parseColor = (str) => {
+    const m = /rgba?\(([^)]+)\)/.exec(str || '');
+    if (!m) return null;
+    const [r, g, b, a = '1'] = m[1].split(/[\s,/]+/).filter(Boolean);
+    return { r: +r, g: +g, b: +b, a: +a };
+  };
+  const luminance = ({ r, g, b }) => {
+    const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const contrast = (c1, c2) => { const a = luminance(c1), b = luminance(c2); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  const rgbToHsl = ({ r, g, b }) => {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+    if (max === min) return { h: 0, s: 0, l };
+    const d = max - min, s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    const h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) / 6 : max === g ? ((b - r) / d + 2) / 6 : ((r - g) / d + 4) / 6;
+    return { h, s, l };
+  };
+  const hslToRgb = ({ h, s, l }) => {
+    const k = (n) => (n + h * 12) % 12;
+    const a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return { r: Math.round(f(0) * 255), g: Math.round(f(8) * 255), b: Math.round(f(4) * 255) };
+  };
+  const rgba = ({ r, g, b }, a) => `rgba(${r}, ${g}, ${b}, ${a})`;
+  const WHITE = { r: 255, g: 255, b: 255 }, BLACK = { r: 29, g: 29, b: 31 };
+
+  /** Effective background behind a node: first ancestor with an opaque-enough color. */
+  function backgroundBehind(node) {
+    let el = node?.nodeType === 1 ? node : node?.parentElement;
+    let acc = null;
+    while (el && el !== document.documentElement.parentNode) {
+      const cs = getComputedStyle(el);
+      const c = parseColor(cs.backgroundColor);
+      if (c && c.a > 0) {
+        if (!acc) acc = c;
+        else acc = { r: acc.r + (c.r - acc.r) * (1 - acc.a) * c.a, g: acc.g + (c.g - acc.g) * (1 - acc.a) * c.a, b: acc.b + (c.b - acc.b) * (1 - acc.a) * c.a, a: acc.a + c.a * (1 - acc.a) };
+        if (acc.a >= 0.95) return acc;
+      }
+      el = el.parentElement;
+    }
+    if (acc && acc.a >= 0.5) return acc;
+    const scheme = getComputedStyle(document.documentElement).colorScheme || '';
+    const dark = scheme.includes('dark') || (!scheme.includes('light') && matchMedia('(prefers-color-scheme: dark)').matches);
+    return dark ? { r: 28, g: 28, b: 30, a: 1 } : { r: 255, g: 255, b: 255, a: 1 };
+  }
+
+  /** The page's accent: theme-color meta, else the color of a nearby link. */
+  function pageAccent(node, dark) {
+    const candidates = [];
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')];
+    const pick = metas.find((m) => !m.media || matchMedia(m.media).matches) || metas[0];
+    if (pick?.content) {
+      const probe = document.createElement('span');
+      probe.style.color = pick.content;
+      probe.style.display = 'none';
+      document.documentElement.appendChild(probe);
+      candidates.push(parseColor(getComputedStyle(probe).color));
+      probe.remove();
+    }
+    const el = node?.nodeType === 1 ? node : node?.parentElement;
+    const scope = el?.closest('article, main, [role="main"]') || document.body;
+    const link = scope?.querySelector('a[href]:not([class*="logo" i])');
+    if (link) candidates.push(parseColor(getComputedStyle(link).color));
+    for (const c of candidates) {
+      if (!c || c.a < 0.9) continue;
+      const hsl = rgbToHsl(c);
+      if (hsl.s < 0.25 || hsl.l < 0.08 || hsl.l > 0.92) continue; // grays, near-black, near-white: not an accent
+      return { hsl, dark };
+    }
+    return null;
+  }
+
+  /** Normalise an accent so white text on it and the tinted chip text both stay legible. */
+  function accentTokens(hsl, bg) {
+    let btn = { ...hsl, s: Math.min(hsl.s, 0.9) };
+    for (let i = 0; i < 12 && contrast(hslToRgb(btn), WHITE) < 3; i++) btn.l -= 0.04;
+    let text = { ...hsl };
+    const dark = luminance(bg) < 0.4;
+    for (let i = 0; i < 14 && contrast(hslToRgb(text), bg) < 4.5; i++) text.l += dark ? 0.04 : -0.04;
+    const b = hslToRgb(btn);
+    return {
+      accent: rgba(b, 1),
+      hover: rgba(hslToRgb({ ...btn, l: Math.max(0, btn.l - 0.05) }), 1),
+      press: rgba(hslToRgb({ ...btn, l: Math.max(0, btn.l - 0.1) }), 1),
+      chip: rgba(hslToRgb(hsl), dark ? 0.24 : 0.14),
+      chipFg: rgba(hslToRgb(text), 1),
+    };
+  }
+
+  const MONO = /mono|courier|consolas|menlo|code|fira|jetbrains|source code|sfmono|ui-monospace/i;
+
+  function detectTheme(range) {
+    const node = range.commonAncestorContainer;
+    const bg = backgroundBehind(node);
+    const dark = luminance(bg) < 0.4;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    const family = el ? getComputedStyle(el).fontFamily : '';
+    return { bg, dark, accent: pageAccent(node, dark), font: family && !MONO.test(family) ? family : '' };
+  }
+
+  function applyTheme(theme) {
+    ensureUI();
+    const els = [card, trigger, toastEl];
+    const vars = ['--bg', '--bg-solid', '--fg', '--fg-2', '--fg-3', '--line', '--edge', '--fill', '--fill-2', '--accent', '--accent-hover', '--accent-press', '--chip', '--chip-fg', '--page-font'];
+    for (const el of els) {
+      el.classList.remove('light', 'dark');
+      for (const v of vars) el.style.removeProperty(v);
+    }
+    if (!theme) return;
+    const { bg, dark, accent, font } = theme;
+    const fg = dark ? WHITE : BLACK;
+    // Material tinted with the page's own background; text colors derived from it.
+    const set = {
+      '--bg': rgba(bg, 0.84),
+      '--bg-solid': rgba(bg, 1),
+      '--fg': rgba(fg, 1),
+      '--fg-2': rgba(fg, 0.64),
+      '--fg-3': rgba(fg, 0.34),
+      '--line': rgba(fg, 0.08),
+      '--edge': dark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(255, 255, 255, 0.7)',
+      '--fill': rgba(fg, dark ? 0.16 : 0.1),
+      '--fill-2': rgba(fg, dark ? 0.24 : 0.16),
+    };
+    if (accent) {
+      const a = accentTokens(accent.hsl, bg);
+      Object.assign(set, { '--accent': a.accent, '--accent-hover': a.hover, '--accent-press': a.press, '--chip': a.chip, '--chip-fg': a.chipFg });
+    }
+    if (font) set['--page-font'] = font;
+    for (const el of els) {
+      el.classList.add(dark ? 'dark' : 'light');
+      for (const [k, v] of Object.entries(set)) el.style.setProperty(k, v);
+    }
+  }
+
   /* ---------- selection handling ---------- */
 
   const pageMeta = () => ({
@@ -398,7 +548,9 @@
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
     const rects = [...range.getClientRects()].filter((r) => r.width > 0 || r.height > 0);
     const endRect = rects.length ? rects[rects.length - 1] : rect;
-    return { text, rect, endRect, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+    let theme = null;
+    if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
+    return { text, rect, endRect, theme, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
   }
 
   function extractContext(range, text) {

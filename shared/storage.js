@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   targetLang: 'tr',
   secondaryLang: 'en', // used when the selection is already in targetLang
   bubbleEnabled: true,
+  adaptiveTheme: true, // card takes the page's background, accent and font
   autoTranslate: false, // false: show a trigger button; true: open the card instantly everywhere
   maxChars: 500,
 });
