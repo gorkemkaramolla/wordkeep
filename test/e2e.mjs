@@ -89,8 +89,9 @@ const bubble = page.locator('wordkeep-bubble .wk');
 const triggerBtn = page.locator('wordkeep-bubble .trigger');
 async function openCard(selector, word) {
   await selectWord(selector, word);
-  await triggerBtn.waitFor({ state: 'visible', timeout: 3000 });
-  await triggerBtn.click();
+  // an already saved selection opens the card by itself; otherwise press the trigger
+  await Promise.race([triggerBtn.waitFor({ state: 'visible', timeout: 3000 }), bubble.waitFor({ state: 'visible', timeout: 3000 })]);
+  if (!(await bubble.isVisible())) await triggerBtn.click();
   await bubble.waitFor({ state: 'visible', timeout: 3000 });
 }
 await selectWord('#p1', 'granular');
@@ -117,8 +118,10 @@ await page.screenshot({ path: OUT + '3-bubble-sentence.png' });
 await page.locator('wordkeep-bubble .save').click();
 await page.waitForTimeout(1800);
 
-// dedupe: save "granular" again
-await openCard('#p1', 'granular');
+// dedupe: "granular" is saved now, so selecting it opens the card without the trigger
+await selectWord('#p1', 'granular');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+log('saved word opens card without trigger:', !(await triggerBtn.isVisible()));
 await page.waitForTimeout(800);
 log('dedupe chip:', await page.locator('wordkeep-bubble .chip').innerText().catch(() => '(none)'));
 await page.locator('wordkeep-bubble .save').click();

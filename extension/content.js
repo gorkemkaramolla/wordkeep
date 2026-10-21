@@ -55,7 +55,7 @@
     :host { all: initial; position: fixed; top: 0; left: 0; z-index: 2147483647; pointer-events: none; }
     * { box-sizing: border-box; }
     .wk, .arrow, .trigger, .toast {
-      --bg: rgba(255, 255, 255, 0.82); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.64); --fg-3: rgba(60, 60, 67, 0.32);
+      --bg: rgba(255, 255, 255, 0.82); --glass: rgba(255, 255, 255, 0.6); --sheen: rgba(255, 255, 255, 0.55); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.64); --fg-3: rgba(60, 60, 67, 0.32);
       --line: rgba(0, 0, 0, 0.08); --edge: rgba(255, 255, 255, 0.7); --fill: rgba(120, 120, 128, 0.14); --fill-2: rgba(120, 120, 128, 0.22);
       --accent: #007aff; --accent-hover: #0071e3; --accent-press: #0062c4; --green: #34c759;
       --chip: rgba(0, 122, 255, 0.12); --chip-fg: #0066d6;
@@ -64,7 +64,7 @@
       color-scheme: light;
     }
     .wk.dark, .arrow.dark, .trigger.dark, .toast.dark {
-      --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
+      --bg: rgba(44, 44, 46, 0.82); --glass: rgba(38, 38, 42, 0.56); --sheen: rgba(255, 255, 255, 0.07); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
       --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
       --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
       --chip: rgba(10, 132, 255, 0.22); --chip-fg: #6fb4ff;
@@ -74,7 +74,7 @@
     }
     @media (prefers-color-scheme: dark) {
       .wk:not(.light), .arrow:not(.light), .trigger:not(.light), .toast:not(.light) {
-        --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
+        --bg: rgba(44, 44, 46, 0.82); --glass: rgba(38, 38, 42, 0.56); --sheen: rgba(255, 255, 255, 0.07); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
         --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
         --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
         --chip: rgba(10, 132, 255, 0.22); --chip-fg: #6fb4ff;
@@ -84,6 +84,12 @@
       }
     }
     .material { background: var(--bg); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+    /* the card is glass: more of the page shows through, heavily blurred, with a soft sheen from the top edge */
+    .wk.material, .arrow.material, .trigger.material { background: var(--glass); -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%); }
+    .wk.material { background-image: linear-gradient(180deg, var(--sheen), transparent 56px); }
+    /* the trigger is a small glass bead: sheen from the top, a hairline rim so it reads on any page */
+    .trigger.material { background-image: linear-gradient(180deg, var(--sheen), transparent 70%); box-shadow: var(--shadow-sm), inset 0 0 0 0.5px var(--line), inset 0 0.5px 0 var(--edge); }
+    .trigger.material:focus-visible { box-shadow: var(--shadow-sm), 0 0 0 3.5px rgba(0, 122, 255, 0.4); }
 
     /* trigger: small round button at the end of the selection */
     .trigger {
@@ -105,7 +111,7 @@
       position: fixed; pointer-events: auto;
       font: 400 14px/1.45 ${FONT}; letter-spacing: -0.006em;
       --page-font: ${FONT}; -webkit-font-smoothing: antialiased;
-      color: var(--fg); border-radius: 16px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
+      color: var(--fg); border-radius: 18px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
       width: max-content; min-width: 260px; max-width: min(440px, calc(100vw - 24px)); padding: 14px 14px 12px;
       opacity: 0; transform: scale(0.94); transform-origin: var(--origin, 50% 0%); visibility: hidden;
       transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
@@ -119,25 +125,48 @@
     .arrow.down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
     .arrow.up { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
     .arrow.show { opacity: 1; visibility: visible; transition-delay: 0s; }
-    .wk.measure { visibility: hidden; opacity: 0; transition: none; }
-    .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px; }
+    /* what was selected: quieter, behind an accent rule, apart from the translation below a hairline */
+    .head { position: relative; padding: 0 2px 10px 12px; border-bottom: 0.5px solid var(--line); }
+    .head::before { content: ""; position: absolute; left: 2px; top: 2px; bottom: 12px; width: 2.5px; border-radius: 2px; background: var(--accent); opacity: 0.75; }
     .src {
-      color: var(--fg-2); font-size: 13px; line-height: 1.4; letter-spacing: -0.003em; min-width: 0;
+      color: var(--fg-2); font-size: 12.5px; line-height: 1.45; letter-spacing: -0.003em; min-width: 0;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
     }
-    .alts { margin-top: 5px; padding: 0 2px; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; letter-spacing: -0.003em; overflow-wrap: anywhere; }
+    .alts { margin-top: 6px; padding: 0 2px; color: var(--fg-2); font-size: 13.5px; line-height: 1.5; letter-spacing: -0.003em; overflow-wrap: anywhere; }
     .alts span + span::before { content: '·'; color: var(--fg-3); margin: 0 6px; }
-    .wk.word .src { font-size: 13px; }
     .src, .tr { font-family: var(--page-font); }
-    .tr { margin-top: 6px; padding: 0 2px; overflow-wrap: anywhere; max-height: min(42vh, 320px); overflow: auto; overscroll-behavior: contain; }
+    .tr { margin-top: 10px; padding: 0 2px; overflow-wrap: anywhere; max-height: min(42vh, 320px); overflow: auto; overscroll-behavior: contain; }
+    /* text in the card can be selected and copied */
+    .src, .tr, .alts { -webkit-user-select: text; user-select: text; cursor: text; }
+    .wk ::selection { background: color-mix(in srgb, var(--accent) 34%, transparent); }
+    /* structure kept from the page: paragraphs, headings and list items */
+    .tr .blk + .blk { margin-top: 0.5em; }
+    .tr .h { font-weight: 600; }
+    .tr ul, .tr ol { margin: 0; padding: 0 0 0 1.3em; }
+    .tr li + li { margin-top: 0.25em; }
+    .tr li::marker { color: var(--fg-3); }
+    .tr ul > li::marker { content: "•  "; }
     .wk.word .tr { font-size: 19px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.25; }
     .wk.sentence .tr { font-size: 15px; font-weight: 400; letter-spacing: -0.008em; line-height: 1.5; }
-    .tr.muted, .tr.pending { color: var(--fg-2) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: -0.006em !important; line-height: 1.4 !important; }
-    .tr.pending { color: var(--fg-3) !important; }
-    .tr.pending::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
-    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-    .row { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
-    .lang { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-3); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+    .tr.muted { color: var(--fg-2) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: -0.006em !important; line-height: 1.4 !important; }
+    /* skeleton: bars sized like the coming translation (one per expected line), so the card barely moves when it lands */
+    .tr.pending { overflow: hidden; }
+    .sk { display: flex; align-items: center; max-width: 100%; height: 1.5em; }
+    .wk.word .sk { height: 1.25em; }
+    .sk::before {
+      content: ""; flex: 1; height: 0.62em; border-radius: 0.31em;
+      background: linear-gradient(90deg, var(--fill) 30%, var(--fill-2) 50%, var(--fill) 70%) 0 0 / 300% 100%;
+      animation: shimmer 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .sk + .sk::before { animation-delay: 80ms; }
+    .sk.gap { margin-top: 0.5em; }
+    .sk.gap-s { margin-top: 0.25em; }
+    .sk.ind { margin-left: 1.3em; }
+    @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .row { display: flex; align-items: center; gap: 4px; margin-top: 12px; min-width: 0; }
+    .chip { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .lang { font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-2); background: var(--fill); border-radius: 6px; padding: 4px 7px; white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; margin-right: 4px; }
     .chip { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 4px 9px; white-space: nowrap; margin-right: 4px; }
     .spacer { flex: 1; }
     button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 ${FONT}; letter-spacing: -0.006em; -webkit-user-select: none; user-select: none;
@@ -171,8 +200,8 @@
     .toast b { font-weight: 600; color: var(--accent); }
     .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2); }
     .toast .dot.off { background: var(--fg-3); box-shadow: none; }
-    @media (prefers-reduced-motion: reduce) { .wk, .trigger, .toast, button { transition: opacity 120ms ease !important; transform: none !important; } .tr.pending::after { animation: none; content: "…"; } }
-    @media (prefers-reduced-transparency: reduce) { .material { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+    @media (prefers-reduced-motion: reduce) { .wk, .trigger, .toast, button { transition: opacity 120ms ease !important; transform: none !important; } .sk::before { animation: none; } }
+    @media (prefers-reduced-transparency: reduce) { .material, .wk.material, .arrow.material, .trigger.material { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   `;
 
   const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
@@ -205,8 +234,8 @@
     const head = document.createElement('div'); head.className = 'head';
     srcEl = document.createElement('div'); srcEl.className = 'src';
     langEl = document.createElement('span'); langEl.className = 'lang'; langEl.hidden = true;
-    head.append(srcEl, langEl);
-    trEl = document.createElement('div'); trEl.className = 'tr';
+    head.append(srcEl);
+    trEl = document.createElement('div'); trEl.className = 'tr'; trEl.setAttribute('aria-live', 'polite');
     altsEl = document.createElement('div'); altsEl.className = 'alts'; altsEl.hidden = true;
     const row = document.createElement('div'); row.className = 'row';
     chipEl = document.createElement('span'); chipEl.className = 'chip'; chipEl.hidden = true;
@@ -215,7 +244,7 @@
     saveBtn.className = 'save';
     saveBtn.type = 'button';
     setSaveState('idle');
-    row.append(chipEl, spacer, saveBtn);
+    row.append(langEl, chipEl, spacer, saveBtn);
     card.append(head, trEl, altsEl, row);
 
     arrow = document.createElement('div');
@@ -228,9 +257,14 @@
     root.append(style, trigger, card, arrow, toastEl);
     (document.documentElement || document.body).appendChild(host);
 
-    // keep the page selection alive while interacting with our UI
+    // keep the page selection alive while interacting with our UI, except on the card's text,
+    // which the reader may select and copy (that replaces the page selection)
     for (const el of [trigger, card]) {
-      el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        if (el === card && e.target.closest?.('.src, .tr, .alts')) selectingInCard = true;
+        else e.preventDefault();
+      });
       el.addEventListener('mouseup', (e) => e.stopPropagation());
     }
     trigger.addEventListener('click', () => { if (current) openCard(); });
@@ -254,6 +288,8 @@
   let hideTimer = null;
   let toastTimer = null;
   let cardOpen = false;
+  let selectingInCard = false; // the reader started selecting text inside the card
+  let showToken = 0; // bumped per selection, so a late EXISTS answer for an old one is dropped
 
   const wordCount = (s) => s.split(' ').length;
 
@@ -261,6 +297,7 @@
     ensureUI();
     clearTimeout(hideTimer);
     current = { ...sel, translation: '' };
+    selectingInCard = false;
     applyTheme(sel.theme);
     cardOpen = false;
     card.classList.remove('show');
@@ -273,65 +310,185 @@
   function openCard() {
     ensureUI();
     clearTimeout(hideTimer);
-    const { text } = current;
+    const { text, blocks } = current;
     const mySeq = ++seq;
     cardOpen = true;
     trigger.classList.remove('show');
 
-    card.classList.toggle('word', current.type === 'word');
-    card.classList.toggle('sentence', current.type !== 'word');
-    srcEl.textContent = text;
-    srcEl.title = text;
-    chipEl.hidden = true;
-    langEl.hidden = true;
-    altsEl.hidden = true;
-    altsEl.replaceChildren();
-    setSaveState('idle');
+    morph(() => {
+      card.classList.toggle('word', current.type === 'word');
+      card.classList.toggle('sentence', current.type !== 'word');
+      srcEl.textContent = text;
+      srcEl.title = text;
+      chipEl.hidden = true;
+      langEl.hidden = true;
+      altsEl.hidden = true;
+      altsEl.replaceChildren();
+      setSaveState('idle');
+      setPending();
+    });
 
-    setTranslation(t('translating'), 'pending');
     clearTimeout(translateTimer);
     translateTimer = setTimeout(async () => {
-      const r = await send({ type: 'TRANSLATE', text });
+      // a selection across list items or paragraphs goes out one block per line, so the
+      // translation comes back with the same shape
+      const r = await send({ type: 'TRANSLATE', text: blocks ? blocks.map((b) => b.text).join('\n') : text });
       if (mySeq !== seq) return;
-      if (r.ok) {
-        current.translation = r.data.translation;
-        current.srcLang = r.data.detectedLang || '';
-        current.dstLang = r.data.to || '';
-        setTranslation(r.data.translation);
-        const from = (r.data.detectedLang || '').toUpperCase(), to = (r.data.to || '').toUpperCase();
-        langEl.textContent = from && to ? `${from} → ${to}` : to;
-        langEl.hidden = !to;
-        const alts = (current.type === 'word' && Array.isArray(r.data.alternatives) ? r.data.alternatives : []).slice(0, 4);
-        if (alts.length) {
-          altsEl.replaceChildren(...alts.map((a) => { const sp = document.createElement('span'); sp.textContent = a; return sp; }));
-          altsEl.hidden = false;
+      morph(() => {
+        if (r.ok) {
+          current.translation = r.data.translation;
+          current.srcLang = r.data.detectedLang || '';
+          current.dstLang = r.data.to || '';
+          setTranslation(r.data.translation);
+          const from = (r.data.detectedLang || '').toUpperCase(), to = (r.data.to || '').toUpperCase();
+          langEl.textContent = from && to ? `${from} → ${to}` : to;
+          langEl.hidden = !to;
+          const alts = (current.type === 'word' && Array.isArray(r.data.alternatives) ? r.data.alternatives : []).slice(0, 4);
+          if (alts.length) {
+            altsEl.replaceChildren(...alts.map((a) => { const sp = document.createElement('span'); sp.textContent = a; return sp; }));
+            altsEl.hidden = false;
+            reveal(altsEl, 60);
+          }
+        } else {
+          setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
         }
-      } else {
-        setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
-      }
-      placeCard();
+      });
     }, 120);
 
     send({ type: 'EXISTS', text }).then((r) => {
       if (mySeq !== seq || !r.ok || !r.data.exists) return;
-      chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', r.data.entry.seenCount || 1)}`;
-      chipEl.hidden = false;
-      if (!current.translation && r.data.entry.translation) {
-        current.translation = r.data.entry.translation;
-        setTranslation(current.translation);
-      }
-      placeCard();
+      morph(() => {
+        chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', r.data.entry.seenCount || 1)}`;
+        chipEl.hidden = false;
+        // a stored translation is flat; for a structured selection wait for the fresh one
+        if (!current.translation && !current.blocks && r.data.entry.translation) {
+          current.translation = r.data.entry.translation;
+          setTranslation(current.translation);
+        }
+      });
     });
 
-    placeCard();
     card.classList.add('show');
     arrow.classList.add('show');
     scheduleRecheck();
   }
 
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+  /** Fades freshly arrived content in, so it settles rather than pops. */
+  function reveal(el, delay = 0) {
+    if (reducedMotion()) return;
+    el.animate([{ opacity: 0, transform: 'translateY(3px)' }, { opacity: 1, transform: 'none' }], { duration: 220, delay, easing: EASE, fill: 'backwards' });
+  }
+
   function setTranslation(text, mode) {
-    trEl.textContent = text;
+    const wasPending = trEl.classList.contains('pending');
+    if (mode) trEl.textContent = text;
+    else renderTranslation(text);
     trEl.className = 'tr' + (mode ? ' ' + mode : '');
+    trEl.removeAttribute('aria-busy');
+    if (wasPending) reveal(trEl);
+  }
+
+  /** Lays the translation out like the selection was on the page: paragraphs, headings, lists. */
+  function renderTranslation(text) {
+    const lines = String(text).split('\n').map((l) => l.trim()).filter(Boolean);
+    const blocks = current?.blocks;
+    if (lines.length < 2) { trEl.textContent = lines[0] || ''; return; }
+    const shaped = blocks && blocks.length === lines.length;
+    const out = [];
+    let list = null;
+    lines.forEach((line, i) => {
+      const b = shaped ? blocks[i] : { kind: 'p' };
+      if (b.kind === 'ul' || b.kind === 'ol') {
+        const tag = b.kind;
+        if (!list || list.localName !== tag) { list = document.createElement(tag); list.className = 'blk'; out.push(list); }
+        const li = document.createElement('li');
+        if (tag === 'ol' && b.n) li.value = b.n;
+        li.textContent = line;
+        list.append(li);
+        return;
+      }
+      list = null;
+      const el = document.createElement('div');
+      el.className = b.kind === 'h' ? 'blk h' : 'blk';
+      el.textContent = line;
+      out.push(el);
+    });
+    trEl.replaceChildren(...out);
+  }
+
+  let measureCtx;
+  const textWidth = (str) => measureCtx.measureText(str).width;
+
+  /**
+   * Fixes the card's width for this selection and fills it with skeleton bars shaped like the
+   * translation we expect (about as wide as the source set in the translation's font). With
+   * the width settled up front, arriving content only ever changes the height.
+   */
+  function setPending() {
+    trEl.className = 'tr pending';
+    measureCtx ||= document.createElement('canvas').getContext('2d');
+    measureCtx.font = getComputedStyle(trEl).font;
+    const indent = 20; // 1.3em list indent at 15px
+    const blocks = current.blocks || [{ kind: 'p', text: current.text }];
+    const ind = (b) => (b.kind === 'ul' || b.kind === 'ol' ? indent : 0);
+    const maxW = Math.min(440, window.innerWidth - 24);
+    let width;
+    if (current.type === 'word') width = 300;
+    else width = Math.round(Math.max(300, Math.min(maxW, Math.max(...blocks.map((b) => textWidth(b.text) + ind(b))) + 32)));
+    width = Math.min(width, maxW);
+    card.style.width = `${width}px`;
+    const inner = width - 32; // card padding + .tr padding
+
+    const bars = [];
+    for (const [bi, b] of blocks.entries()) {
+      const room = inner - ind(b);
+      const total = textWidth(b.text);
+      const lines = Math.max(1, Math.ceil(total / room));
+      for (let i = 0; i < lines && bars.length < 9; i++) {
+        const gap = bi > 0 && i === 0 ? (ind(b) && ind(blocks[bi - 1]) ? 'gap-s' : 'gap') : '';
+        bars.push({ w: i < lines - 1 ? room : Math.max(40, Math.min(room, total - room * i)), gap, ind: ind(b) > 0 });
+      }
+    }
+    const label = document.createElement('span');
+    label.className = 'vh';
+    label.textContent = t('translating');
+    trEl.replaceChildren(label, ...bars.map((b) => {
+      const bar = document.createElement('span');
+      bar.className = 'sk' + (b.gap ? ' ' + b.gap : '') + (b.ind ? ' ind' : '');
+      bar.style.width = `${Math.round(b.w)}px`;
+      return bar;
+    }));
+    trEl.setAttribute('aria-busy', 'true');
+  }
+
+  let morphAnims = [];
+  /**
+   * Applies a content change to the card, then glides it (and the arrow) from its old size
+   * and place to the new one instead of snapping, so arriving content never makes it jump.
+   */
+  function morph(update) {
+    const pos = (el) => { const s = getComputedStyle(el); return { left: s.left, top: s.top }; };
+    const live = card.classList.contains('show') && !reducedMotion();
+    // read the in-flight geometry before cancelling, so an interrupted glide continues smoothly
+    const from = live && { w: card.offsetWidth, h: card.offsetHeight, ...pos(card), arrow: pos(arrow) };
+    morphAnims.forEach((a) => a.cancel());
+    morphAnims = [];
+    update();
+    placeCard();
+    if (!from) return;
+    const to = { w: card.offsetWidth, h: card.offsetHeight, ...pos(card), arrow: pos(arrow) };
+    if (from.w === to.w && from.h === to.h && from.left === to.left && from.top === to.top) return;
+    const opts = { duration: 280, easing: EASE };
+    morphAnims = [
+      card.animate([
+        { width: `${from.w}px`, height: `${from.h}px`, left: from.left, top: from.top, overflow: 'hidden' },
+        { width: `${to.w}px`, height: `${to.h}px`, left: to.left, top: to.top, overflow: 'hidden' },
+      ], opts),
+      arrow.animate([from.arrow, to.arrow], opts),
+    ];
   }
 
   const PAD = 10;
@@ -365,7 +522,7 @@
     // Other extensions and sites (e.g. "Ask ChatGPT") show their own bubble a moment after
     // mouseup; look again so we can step out of their way.
     recheckTimers.forEach(clearTimeout);
-    recheckTimers = [180, 480].map((ms) => setTimeout(() => { if (current) (cardOpen ? placeCard() : placeTrigger()); }, ms));
+    recheckTimers = [180, 480].map((ms) => setTimeout(() => { if (current) (cardOpen ? morph(() => {}) : placeTrigger()); }, ms));
   }
 
   function placeTrigger() {
@@ -398,9 +555,11 @@
   function placeCard() {
     if (!current) return;
     const { rect } = current;
-    card.classList.add('measure');
+    // measure in place: hiding the card to measure it made an open card blink on every call;
+    // an unfinished glide would report its in-between size, so settle it first
+    morphAnims.forEach((an) => an.cancel());
+    morphAnims = [];
     const w = card.offsetWidth, h = card.offsetHeight;
-    card.classList.remove('measure');
     const gap = 14;
     let left = rect.left + rect.width / 2 - w / 2;
     left = Math.max(PAD, Math.min(left, window.innerWidth - w - PAD));
@@ -417,14 +576,15 @@
     card.style.setProperty('--origin', `${Math.round(anchorX)}px ${isBelow ? '0%' : '100%'}`);
     card.style.top = `${Math.round(top)}px`;
     card.style.left = `${Math.round(left)}px`;
-    // arrow: overlaps the card edge by 1px so there is no seam and the hairline is covered
+    // arrow: butts against the card edge; overlapping it would double the glass and draw a seam
     arrow.classList.toggle('down', !isBelow);
     arrow.classList.toggle('up', isBelow);
     arrow.style.left = `${Math.round(left + anchorX - 9)}px`;
-    arrow.style.top = `${Math.round(isBelow ? top - 8 : top + h - 1)}px`;
+    arrow.style.top = `${Math.round(isBelow ? top - 9 : top + h)}px`;
   }
 
   function hideAll() {
+    showToken++;
     if (!host) return;
     seq++;
     recheckTimers.forEach(clearTimeout);
@@ -435,6 +595,7 @@
     trigger.classList.remove('show');
     current = null;
     cardOpen = false;
+    selectingInCard = false;
   }
 
   async function onSave() {
@@ -449,13 +610,14 @@
       return;
     }
     const { entry, deduped } = r.data;
-    if (entry.translation && !snapshot.translation) setTranslation(entry.translation);
-    setSaveState('done');
-    if (deduped) {
-      chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', entry.seenCount)}`;
-      chipEl.hidden = false;
-    }
-    placeCard();
+    morph(() => {
+      if (entry.translation && !snapshot.translation) setTranslation(entry.translation);
+      setSaveState('done');
+      if (deduped) {
+        chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', entry.seenCount)}`;
+        chipEl.hidden = false;
+      }
+    });
     hideTimer = setTimeout(hideAll, 1400);
   }
 
@@ -566,7 +728,7 @@
   function applyTheme(theme) {
     ensureUI();
     const els = [card, arrow, trigger, toastEl];
-    const vars = ['--bg', '--bg-solid', '--fg', '--fg-2', '--fg-3', '--line', '--edge', '--fill', '--fill-2', '--accent', '--accent-hover', '--accent-press', '--chip', '--chip-fg', '--page-font'];
+    const vars = ['--bg', '--glass', '--sheen', '--bg-solid', '--fg', '--fg-2', '--fg-3', '--line', '--edge', '--fill', '--fill-2', '--accent', '--accent-hover', '--accent-press', '--chip', '--chip-fg', '--page-font'];
     for (const el of els) {
       el.classList.remove('light', 'dark');
       for (const v of vars) el.style.removeProperty(v);
@@ -577,6 +739,8 @@
     // Material tinted with the page's own background; text colors derived from it.
     const set = {
       '--bg': rgba(bg, 0.84),
+      '--glass': rgba(bg, dark ? 0.58 : 0.62),
+      '--sheen': dark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.55)',
       '--bg-solid': rgba(bg, 1),
       '--fg': rgba(fg, 1),
       '--fg-2': rgba(fg, 0.64),
@@ -635,7 +799,46 @@
     if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
     const anchorNode = range.commonAncestorContainer;
     const anchorEl = anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement;
-    return { text, rect, rects, endRect, focus, theme, anchorEl, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+    return {
+      text, rect, rects, endRect, focus, theme, anchorEl, range: range.cloneRange(), blocks: selectionBlocks(range),
+      context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence',
+    };
+  }
+
+  const BLOCK = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, dt, dd, td, th, figcaption, caption, summary, div, section, article, header, footer, aside, main, nav';
+  /**
+   * The selection split into the blocks it spans (paragraphs, headings, list items), or null
+   * when it sits inside one block. Lets the translation keep the page's structure.
+   */
+  function selectionBlocks(range) {
+    const root = range.commonAncestorContainer;
+    if (root.nodeType === 3) return null;
+    const blocks = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n, budget = 3000;
+    while ((n = walker.nextNode()) && budget-- > 0) {
+      if (!range.intersectsNode(n)) continue;
+      const parent = n.parentElement;
+      if (!parent || parent.closest('script, style, noscript, template') || parent.checkVisibility?.() === false) continue;
+      let str = n.textContent;
+      if (n === range.endContainer) str = str.slice(0, range.endOffset);
+      if (n === range.startContainer) str = str.slice(range.startOffset);
+      if (!str.trim()) continue;
+      const el = parent.closest(BLOCK);
+      const li = el?.closest('li');
+      const key = li || el; // a list item stays one item even when it wraps its text in several blocks
+      const last = blocks[blocks.length - 1];
+      if (last && last.key === key) { last.text += (last.el === el ? '' : ' ') + str; last.el = el; continue; }
+      const listTag = li?.parentElement?.localName;
+      let kind = 'p', num = 0;
+      if (li && (listTag === 'ol' || listTag === 'ul')) {
+        kind = listTag;
+        if (kind === 'ol') num = (Number(li.parentElement.getAttribute('start')) || 1) + [...li.parentElement.children].filter((c) => c.localName === 'li').indexOf(li);
+      } else if (/^h[1-6]$/.test(el?.localName || '') || el?.localName === 'dt') kind = 'h';
+      blocks.push({ key, el, kind, n: num, text: str });
+    }
+    const out = blocks.map(({ kind, n: num, text }) => ({ kind, n: num, text: text.replace(/\s+/g, ' ').trim() })).filter((b) => b.text);
+    return out.length > 1 && out.length <= 40 ? out : null;
   }
 
   /** Client rects of the selected characters, text nodes only (no element boxes). */
@@ -747,12 +950,28 @@
       return;
     }
     const instant = settings.autoTranslate || settings.articleMode;
-    showTrigger(s);
-    if (instant) openCard();
+    if (instant) { showTrigger(s); openCard(); return; }
+    // Something already saved opens straight away (the reader is clearly coming back to it);
+    // ask first so the trigger never flashes before the card.
+    const token = ++showToken;
+    send({ type: 'EXISTS', text: s.text }).then((r) => {
+      if (token !== showToken) return; // a newer selection, or the selection went away
+      showTrigger(s);
+      if (r.ok && r.data.exists) openCard();
+    });
   }
 
   function reposition() {
     if (!current) return;
+    if (selectingInCard) {
+      const rects = textLineRects(current.range);
+      if (!rects.length) { hideAll(); return; }
+      const l = Math.min(...rects.map((r) => r.left)), tp = Math.min(...rects.map((r) => r.top));
+      const rr = Math.max(...rects.map((r) => r.right)), b = Math.max(...rects.map((r) => r.bottom));
+      Object.assign(current, { rects, rect: { left: l, top: tp, right: rr, bottom: b, width: rr - l, height: b - tp }, endRect: rects[rects.length - 1] });
+      placeCard();
+      return;
+    }
     const s = readSelection();
     if (!s || s.text !== current.text) { hideAll(); return; }
     Object.assign(current, { rect: s.rect, rects: s.rects, endRect: s.endRect, focus: s.focus });
@@ -774,7 +993,7 @@
   }, { capture: true, signal });
 
   document.addEventListener('keyup', (e) => {
-    if (e.key === 'Shift' && !isEditable(document.activeElement)) { lastPointer = null; setTimeout(maybeShow, 0); }
+    if (e.key === 'Shift' && !selectingInCard && !isEditable(document.activeElement)) { lastPointer = null; setTimeout(maybeShow, 0); }
   }, { capture: true, signal });
 
   document.addEventListener('keydown', (e) => {
@@ -782,7 +1001,7 @@
   }, { capture: true, signal });
 
   document.addEventListener('selectionchange', () => {
-    if (!current) return;
+    if (!current || selectingInCard) return; // the reader is selecting text in the card itself
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) hideAll();
   }, { signal });

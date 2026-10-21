@@ -4,7 +4,7 @@ import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
 import { fetchEnrichment } from './shared/enrich.js';
 import { dueItems } from './shared/learn/session.js';
-import { clean } from './shared/util.js';
+import { clean, cleanLines } from './shared/util.js';
 
 const MENU_ID = 'wk-save';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -165,7 +165,7 @@ const handlers = {
 
   async TRANSLATE({ text }) {
     const { targetLang, secondaryLang, maxChars } = await store.getSettings();
-    const t = clean(text);
+    const t = cleanLines(text); // a selection across list items / paragraphs arrives one block per line
     if (t.length > maxChars) throw new TranslateError('Selection too long', 'too_long');
     return translate(t, { to: targetLang, secondary: secondaryLang });
   },

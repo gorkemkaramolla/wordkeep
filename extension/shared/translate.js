@@ -2,7 +2,7 @@
 import * as google from './providers/google.js';
 import * as googleDict from './providers/google_dict.js';
 import * as mymemory from './providers/mymemory.js';
-import { clean } from './util.js';
+import { cleanLines } from './util.js';
 
 export const HARD_MAX_CHARS = 2000;
 const TIMEOUT_MS = 6000;
@@ -27,7 +27,7 @@ const base = (lang) => String(lang || '').toLowerCase().split('-')[0];
  * so a Turkish reader can also look up Turkish text in English.
  */
 export async function translate(rawText, { to = 'tr', secondary = '', from = 'auto' } = {}) {
-  const text = clean(rawText);
+  const text = cleanLines(rawText);
   if (!text) throw new TranslateError('Nothing to translate', 'empty');
   if (text.length > HARD_MAX_CHARS) throw new TranslateError('Selection too long', 'too_long');
 

@@ -10,6 +10,9 @@ export const uuid = () =>
 /** Collapse whitespace and trim. Keeps original casing. */
 export const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
+/** Like clean, but keeps line breaks (one per non-empty line) so lists and paragraphs survive translation. */
+export const cleanLines = (s) => String(s ?? '').split('\n').map(clean).filter(Boolean).join('\n');
+
 /** Dedupe key: cleaned, lower-cased with locale-independent folding. */
 export const normalize = (s) => clean(s).toLocaleLowerCase('en');
 
