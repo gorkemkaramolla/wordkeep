@@ -1,0 +1,113 @@
+import * as store from '../shared/storage.js';
+import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
+import { relativeTime, truncate } from '../shared/util.js';
+
+localizeDocument();
+
+const $ = (id) => document.getElementById(id);
+const listEl = $('list'), emptyEl = $('empty'), qEl = $('q'), countEl = $('count');
+const locale = uiLocale();
+const RECENT = 12;
+
+let all = [];
+
+const ICONS = {
+  trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  known: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  open: '<svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3l-9 9M10 5H5v14h14v-5"/></svg>',
+};
+
+function iconBtn(icon, label, cls = '') {
+  const b = document.createElement('button');
+  b.className = `icon-btn ${cls}`.trim();
+  b.innerHTML = ICONS[icon];
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  return b;
+}
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+}
+
+function render() {
+  const q = qEl.value.trim().toLowerCase();
+  let items = [...all].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (q) {
+    items = items.filter((e) =>
+      e.normalized.includes(q) || e.translation.toLowerCase().includes(q) || e.note.toLowerCase().includes(q) || e.tags.some((x) => x.includes(q)));
+  } else {
+    items = items.slice(0, RECENT);
+  }
+
+  countEl.textContent = all.length ? all.length : '';
+  emptyEl.hidden = all.length > 0;
+  listEl.replaceChildren();
+
+  if (all.length && !items.length) {
+    const d = document.createElement('div');
+    d.className = 'no-results';
+    d.textContent = t('noResults');
+    listEl.append(d);
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for (const e of items) frag.append(row(e));
+  listEl.append(frag);
+}
+
+function row(e) {
+  const li = document.createElement('div');
+  li.className = 'item' + (e.status === 'known' ? ' known' : '');
+  li.setAttribute('role', 'listitem');
+
+  const text = document.createElement('div'); text.className = 'text'; text.textContent = e.text; text.title = e.text;
+  const tr = document.createElement('div'); tr.className = 'tr'; tr.textContent = e.translation; tr.title = e.translation;
+
+  const meta = document.createElement('div'); meta.className = 'meta';
+  const badge = document.createElement('span'); badge.className = `badge ${e.type}`; badge.textContent = t(e.type);
+  meta.append(badge);
+  if (e.seenCount > 1) { const s = document.createElement('span'); s.textContent = `${e.seenCount}×`; meta.append(s); }
+  const when = document.createElement('span'); when.textContent = relativeTime(e.updatedAt, locale); meta.append(when);
+  const host = hostOf(e.sourceUrl);
+  if (host) { const s = document.createElement('span'); s.className = 'src'; s.textContent = truncate(host, 28); s.title = e.sourceTitle || e.sourceUrl; meta.append(s); }
+
+  const actions = document.createElement('div'); actions.className = 'actions';
+  const known = iconBtn('known', e.status === 'known' ? t('markLearning') : t('markKnown'));
+  known.addEventListener('click', () => store.update(e.id, { status: e.status === 'known' ? 'learning' : 'known' }));
+  actions.append(known);
+  if (e.sourceUrl) {
+    const open = iconBtn('open', t('openSource'));
+    open.addEventListener('click', () => chrome.tabs.create({ url: e.sourceUrl }));
+    actions.append(open);
+  }
+  const del = iconBtn('trash', t('delete'), 'danger');
+  del.addEventListener('click', async () => {
+    li.style.opacity = '0.4';
+    await store.remove(e.id);
+    toast(t('delete') + ' ✓');
+  });
+  actions.append(del);
+
+  li.append(text, tr, meta, actions);
+  return li;
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+qEl.addEventListener('input', render);
+$('btn-manager').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('btn-settings').addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#settings') });
+});
+
+store.onEntriesChanged((entries) => { all = entries; render(); });
+store.getAll().then((entries) => { all = entries; render(); qEl.focus(); });

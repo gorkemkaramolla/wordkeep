@@ -1,0 +1,15 @@
+{
+  "name": "wordkeep",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension: save and translate words while reading",
+  "scripts": {
+    "test": "node test/e2e.mjs",
+    "icons": "node icons/make-icons.mjs",
+    "zip": "zip -r wordkeep-$npm_package_version.zip manifest.json background.js content.js shared popup options _locales icons/*.png -x '*.DS_Store'"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

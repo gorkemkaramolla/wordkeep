@@ -1,0 +1,152 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="appName">WordKeep</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <img src="../icons/icon48.png" width="28" height="28" alt="">
+        <span data-i18n="appName">WordKeep</span>
+      </div>
+      <nav class="nav" role="tablist">
+        <button class="nav-item active" role="tab" data-tab="manager" id="tab-manager">
+          <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          <span data-i18n="manager"></span>
+          <span class="nav-count" id="nav-count"></span>
+        </button>
+        <button class="nav-item" role="tab" data-tab="settings" id="tab-settings">
+          <svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span data-i18n="settings"></span>
+        </button>
+      </nav>
+      <div class="side-foot muted"><span data-i18n="version"></span> <span id="version"></span></div>
+    </aside>
+
+    <main class="main">
+      <!-- ===== Manager ===== -->
+      <section id="panel-manager" class="panel" role="tabpanel">
+        <div class="toolbar">
+          <label class="search grow">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input class="input" id="q" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
+          </label>
+          <select class="input w-auto" id="f-type" aria-label="type">
+            <option value="" data-i18n="filterAll"></option>
+            <option value="word" data-i18n="filterWords"></option>
+            <option value="sentence" data-i18n="filterSentences"></option>
+          </select>
+          <select class="input w-auto" id="f-status" aria-label="status">
+            <option value="" data-i18n="filterAll"></option>
+            <option value="learning" data-i18n="statusLearning"></option>
+            <option value="known" data-i18n="statusKnown"></option>
+          </select>
+          <select class="input w-auto" id="f-tag" aria-label="tag"></select>
+          <select class="input w-auto" id="sort" aria-label="sort">
+            <option value="newest" data-i18n="sortNewest"></option>
+            <option value="oldest" data-i18n="sortOldest"></option>
+            <option value="alpha" data-i18n="sortAlpha"></option>
+            <option value="seen" data-i18n="sortSeen"></option>
+          </select>
+          <div class="toolbar-actions">
+            <button class="btn" id="btn-export-json"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportJson"></span></button>
+            <button class="btn" id="btn-export-csv"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportCsv"></span></button>
+            <button class="btn" id="btn-import"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg><span data-i18n="importJson"></span></button>
+            <input type="file" id="file-import" accept="application/json,.json" hidden>
+          </div>
+        </div>
+
+        <div class="bulk" id="bulk" hidden>
+          <span id="bulk-count" class="muted"></span>
+          <button class="btn" id="bulk-known"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="markKnown"></span></button>
+          <button class="btn danger" id="bulk-delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg><span data-i18n="delete"></span></button>
+        </div>
+
+        <div class="card table-wrap">
+          <table class="table" id="table">
+            <thead>
+              <tr>
+                <th class="col-check"><input type="checkbox" class="checkbox" id="check-all" data-i18n-aria="selectAll"></th>
+                <th data-i18n="colText"></th>
+                <th data-i18n="colTranslation"></th>
+                <th data-i18n="colNote"></th>
+                <th data-i18n="colTags"></th>
+                <th data-i18n="colSource"></th>
+                <th data-i18n="colDate"></th>
+                <th data-i18n="colStatus"></th>
+                <th class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div class="empty" id="empty" hidden>
+            <div class="art"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></div>
+            <h3 data-i18n="emptyTitle"></h3>
+            <p data-i18n="emptyHint"></p>
+          </div>
+          <div class="empty" id="no-results" hidden><p data-i18n="noResults"></p></div>
+        </div>
+        <div class="table-foot muted" id="foot"></div>
+      </section>
+
+      <!-- ===== Settings ===== -->
+      <section id="panel-settings" class="panel" role="tabpanel" hidden>
+        <h2 data-i18n="settingsGeneral"></h2>
+        <div class="card settings">
+          <div class="setting">
+            <div class="setting-text">
+              <label for="s-lang" data-i18n="settingsTargetLang"></label>
+              <p class="muted" data-i18n="settingsTargetLangHint"></p>
+            </div>
+            <select class="input w-auto" id="s-lang"></select>
+          </div>
+          <div class="setting">
+            <div class="setting-text"><label for="s-bubble" data-i18n="settingsBubble"></label></div>
+            <label class="switch"><input type="checkbox" id="s-bubble"><span class="track"></span></label>
+          </div>
+          <div class="setting">
+            <div class="setting-text"><label for="s-auto" data-i18n="settingsAutoTranslate"></label></div>
+            <label class="switch"><input type="checkbox" id="s-auto"><span class="track"></span></label>
+          </div>
+          <div class="setting">
+            <div class="setting-text"><label for="s-max" data-i18n="settingsMaxChars"></label></div>
+            <div class="inline"><input class="input w-num" id="s-max" type="number" min="20" max="2000" step="10"><span class="muted" data-i18n="settingsMaxCharsHint"></span></div>
+          </div>
+          <div class="setting">
+            <div class="setting-text">
+              <label data-i18n="settingsShortcut"></label>
+              <p class="muted" data-i18n="settingsShortcutHint"></p>
+            </div>
+            <button class="btn" id="btn-shortcuts"><span data-i18n="settingsShortcutOpen"></span></button>
+          </div>
+        </div>
+
+        <h2 data-i18n="settingsData"></h2>
+        <div class="card settings">
+          <div class="setting">
+            <div class="setting-text"><p class="muted" data-i18n="settingsDataHint"></p></div>
+            <div class="inline">
+              <button class="btn" id="btn-export-json-2"><span data-i18n="exportJson"></span></button>
+              <button class="btn" id="btn-import-2"><span data-i18n="importJson"></span></button>
+              <button class="btn danger" id="btn-clear"><span data-i18n="clearAll"></span></button>
+            </div>
+          </div>
+        </div>
+
+        <h2 data-i18n="settingsAbout"></h2>
+        <div class="card settings">
+          <div class="setting"><div class="setting-text"><p class="muted" data-i18n="settingsPrivacy"></p></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

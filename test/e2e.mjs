@@ -1,0 +1,196 @@
+// End-to-end smoke test: loads the unpacked extension in Chromium, saves from the bubble,
+// checks dedupe/dismissal/edge cases, and screenshots popup + manager into test/screenshots/.
+// Run: pnpm test            (English UI)
+//      UI_LANG=tr pnpm test (Turkish UI)
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+import http from 'node:http';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const EXT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const SHOTS = new URL('./screenshots/', import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+const OUT = SHOTS + (process.env.UI_LANG ? process.env.UI_LANG + '-' : '');
+const log = (...a) => console.log('[e2e]', ...a);
+
+const PAGE = `<!doctype html><html><head><meta charset="utf-8"><title>Test doc — WordKeep</title>
+<style>body{font:16px/1.6 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}</style></head>
+<body><h1>Service workers</h1>
+<p id="p1">A service worker is an event-driven worker registered against an origin and a path. It takes the form of a JavaScript file that can control the web page it is associated with, intercepting and modifying navigation and resource requests, and caching resources in a very granular fashion.</p>
+<p id="p2">Service workers are ubiquitous in modern progressive web apps. They run in a separate thread and are therefore non-blocking.</p>
+<textarea id="ta" rows="3" cols="60">Selecting text inside this textarea must not show the bubble.</textarea>
+<p id="p3" style="margin-top:900px">Bottom paragraph: the bubble must flip above this selection near the viewport edge.</p>
+</body></html>`;
+
+const server = http.createServer((_, res) => { res.setHeader('content-type', 'text/html; charset=utf-8'); res.end(PAGE); });
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const url = `http://127.0.0.1:${server.address().port}/doc`;
+
+const userDir = mkdtempSync(join(tmpdir(), 'wk-prof-'));
+const ctx = await chromium.launchPersistentContext(userDir, {
+  headless: false,
+  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--window-size=1280,900', `--lang=${process.env.UI_LANG || 'en-US'}`],
+  viewport: { width: 1280, height: 860 },
+  locale: 'en-US',
+});
+let [sw] = ctx.serviceWorkers();
+if (!sw) sw = await ctx.waitForEvent('serviceworker');
+const extId = new URL(sw.url()).host;
+log('extension id', extId);
+const errors = [];
+ctx.on('page', (p) => p.on('pageerror', (e) => errors.push(`${p.url()}: ${e.message}`)));
+
+/* ---- 1. translate via SW message (from an extension page) ---- */
+const probe = await ctx.newPage();
+await probe.goto(`chrome-extension://${extId}/popup/popup.html`);
+const tr = await probe.evaluate(() => chrome.runtime.sendMessage({ type: 'TRANSLATE', text: 'ubiquitous' }));
+log('translate(ubiquitous) ->', JSON.stringify(tr));
+const trLong = await probe.evaluate(() => chrome.runtime.sendMessage({ type: 'TRANSLATE', text: 'x'.repeat(501) }));
+log('translate(501 chars) ->', JSON.stringify(trLong));
+await probe.close();
+
+/* ---- 2. content bubble ---- */
+const page = await ctx.newPage();
+page.on('pageerror', (e) => errors.push(`page: ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+await page.goto(url);
+await page.waitForTimeout(500);
+
+async function selectWord(selector, word) {
+  await page.evaluate(({ selector, word }) => {
+    const el = document.querySelector(selector);
+    const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.includes(word));
+    const i = node.textContent.indexOf(word);
+    const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + word.length);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }, { selector, word });
+  const box = await page.evaluate(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await page.mouse.move(box.x, box.y);
+  await page.mouse.down(); await page.mouse.up();
+  // mouseup collapses nothing since we re-select right after
+  await page.evaluate(({ selector, word }) => {
+    const el = document.querySelector(selector);
+    const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.includes(word));
+    const i = node.textContent.indexOf(word);
+    const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + word.length);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0, clientX: 10, clientY: 10 }));
+  }, { selector, word });
+}
+
+const bubble = page.locator('wordkeep-bubble .wk');
+await selectWord('#p1', 'granular');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
+log('bubble src:', await page.locator('wordkeep-bubble .src').innerText(), '| tr:', await page.locator('wordkeep-bubble .tr').innerText());
+await page.screenshot({ path: OUT + '1-bubble-word.png' });
+
+await page.locator('wordkeep-bubble .save').click();
+await page.waitForTimeout(400);
+log('after save button:', await page.locator('wordkeep-bubble .save').innerText());
+await page.screenshot({ path: OUT + '2-bubble-saved.png' });
+await page.waitForTimeout(1500);
+log('bubble hidden after save:', !(await bubble.isVisible()));
+
+// sentence selection
+await selectWord('#p2', 'They run in a separate thread and are therefore non-blocking.');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
+await page.screenshot({ path: OUT + '3-bubble-sentence.png' });
+await page.locator('wordkeep-bubble .save').click();
+await page.waitForTimeout(1800);
+
+// dedupe: save "granular" again
+await selectWord('#p1', 'granular');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await page.waitForTimeout(800);
+log('dedupe chip:', await page.locator('wordkeep-bubble .chip').innerText().catch(() => '(none)'));
+await page.locator('wordkeep-bubble .save').click();
+await page.waitForTimeout(400);
+log('dedupe save label:', await page.locator('wordkeep-bubble .save').innerText());
+await page.screenshot({ path: OUT + '4-bubble-dedupe.png' });
+await page.keyboard.press('Escape');
+await page.waitForTimeout(300);
+log('hidden after Escape:', !(await bubble.isVisible()));
+
+// textarea must not trigger
+await page.click('#ta');
+await page.evaluate(() => { const ta = document.querySelector('#ta'); ta.focus(); ta.setSelectionRange(0, 9); });
+await page.mouse.move(300, 300);
+await page.evaluate(() => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 })));
+await page.waitForTimeout(300);
+log('no bubble for textarea:', !(await bubble.isVisible()));
+
+// bottom edge flip
+await page.evaluate(() => document.querySelector('#p3').scrollIntoView({ block: 'end' }));
+await page.waitForTimeout(200);
+await selectWord('#p3', 'viewport edge');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await page.waitForTimeout(900);
+const pos = await page.evaluate(() => { const c = document.querySelector('wordkeep-bubble').shadowRoot.querySelector('.wk').getBoundingClientRect(); const s = getSelection().getRangeAt(0).getBoundingClientRect(); return { bubbleBottom: Math.round(c.bottom), bubbleTop: Math.round(c.top), selTop: Math.round(s.top), vh: innerHeight }; });
+log('edge position:', JSON.stringify(pos));
+await page.screenshot({ path: OUT + '5-bubble-edge.png' });
+await page.keyboard.press('Escape');
+
+// GET_SELECTION path (used by context menu/shortcut)
+await selectWord('#p1', 'intercepting');
+await page.keyboard.press('Escape');
+const viaSw = await sw.evaluate(async () => {
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) {
+    try { const sel = await chrome.tabs.sendMessage(tab.id, { type: 'GET_SELECTION' }); if (sel?.text) return sel; } catch {}
+  }
+  return null;
+});
+log('GET_SELECTION ->', JSON.stringify(viaSw));
+
+await sw.evaluate(async () => {
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) { try { await chrome.tabs.sendMessage(tab.id, { type: 'SAVED_TOAST', entry: { text: 'intercepting', translation: 'yakalama' }, deduped: false }); } catch {} }
+});
+await page.waitForTimeout(400);
+await page.screenshot({ path: OUT + '5b-toast.png' });
+const entries = await sw.evaluate(() => chrome.storage.local.get('wk_entries').then((r) => r.wk_entries));
+log('entries:', JSON.stringify(entries.map((e) => ({ text: e.text, tr: e.translation, type: e.type, seen: e.seenCount, ctx: e.context.slice(0, 60), src: e.sourceTitle }))));
+
+/* ---- 3. popup ---- */
+const popup = await ctx.newPage();
+await popup.setViewportSize({ width: 360, height: 560 });
+await popup.goto(`chrome-extension://${extId}/popup/popup.html`);
+await popup.waitForTimeout(500);
+await popup.screenshot({ path: OUT + '6-popup.png' });
+log('popup items:', await popup.locator('.item').count());
+
+/* ---- 4. options ---- */
+const opts = await ctx.newPage();
+await opts.goto(`chrome-extension://${extId}/options/options.html`);
+await opts.waitForTimeout(500);
+await opts.screenshot({ path: OUT + '7-options.png', fullPage: true });
+log('options rows:', await opts.locator('#rows tr').count());
+// inline edit
+await opts.locator('#rows tr').first().hover();
+await opts.locator('#rows tr').first().locator('.icon-btn').nth(1).click();
+await opts.locator('tr.editing input.input').fill('docs, mdn');
+await opts.locator('tr.editing textarea.input').nth(2).fill('a note');
+await opts.locator('tr.editing .btn.primary').click();
+await opts.waitForTimeout(400);
+log('after edit tags:', await opts.locator('#rows tr').first().locator('.tag').allInnerTexts());
+await opts.screenshot({ path: OUT + '8-options-edited.png', fullPage: true });
+await opts.locator('#tab-settings').click();
+await opts.waitForTimeout(200);
+await opts.screenshot({ path: OUT + '9-settings.png', fullPage: true });
+
+// dark mode
+await opts.emulateMedia({ colorScheme: 'dark' });
+await opts.locator('#tab-manager').click();
+await opts.waitForTimeout(200);
+await opts.screenshot({ path: OUT + '10-options-dark.png', fullPage: true });
+await popup.emulateMedia({ colorScheme: 'dark' });
+await popup.screenshot({ path: OUT + '11-popup-dark.png' });
+
+log('page errors:', errors.length ? errors : 'none');
+if (errors.length) process.exitCode = 1;
+await ctx.close();
+server.close();
