@@ -3,7 +3,6 @@
 import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
 import { fetchEnrichment } from './shared/enrich.js';
-import { dueItems } from './shared/learn/session.js';
 import { clean, cleanLines } from './shared/util.js';
 
 const MENU_ID = 'wk-save';
@@ -34,8 +33,8 @@ chrome.runtime.onInstalled.addListener(async () => {
   const pending = await store.migrate();
   await store.enqueueEnrich(pending);
   processEnrichQueue();
-  chrome.alarms.create('wk-badge', { periodInMinutes: 15 });
-  refreshBadge();
+  chrome.alarms.clear('wk-badge'); // the due-count badge went away with the practice screen
+  chrome.action.setBadgeText({ text: '' });
   injectIntoOpenTabs();
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#007aff' });
@@ -60,7 +59,7 @@ async function setArticleMode(tabId, on) {
   const tabs = await articleTabs();
   if (on) tabs[tabId] = true; else delete tabs[tabId];
   await chrome.storage.session.set({ articleTabs: tabs });
-  await refreshBadge();
+  await chrome.action.setBadgeText({ tabId, text: on ? '●' : '' }).catch(() => {});
   await sendToTab(tabId, { type: 'ARTICLE_MODE', on });
   return on;
 }
@@ -68,41 +67,13 @@ async function setArticleMode(tabId, on) {
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const tabs = await articleTabs();
   if (tabs[tabId]) { delete tabs[tabId]; await chrome.storage.session.set({ articleTabs: tabs }); }
-  const touched = (await chrome.storage.session.get('badgeTabs')).badgeTabs || {};
-  if (touched[tabId]) { delete touched[tabId]; await chrome.storage.session.set({ badgeTabs: touched }); }
-});
-
-/* ---------- toolbar badge: words due for practice ---------- */
-
-// A tab-specific badge cannot be cleared back to the global one, so tabs that ever showed
-// the article-mode dot are remembered and kept in sync with the due count.
-async function refreshBadge() {
-  const n = dueItems(await store.getAll(), Date.now()).length;
-  const text = n ? (n > 99 ? '99+' : String(n)) : '';
-  await chrome.action.setBadgeText({ text });
-  const article = await articleTabs();
-  const touched = (await chrome.storage.session.get('badgeTabs')).badgeTabs || {};
-  for (const id of Object.keys(article)) touched[id] = true;
-  await chrome.storage.session.set({ badgeTabs: touched });
-  await Promise.all(Object.keys(touched).map((id) =>
-    chrome.action.setBadgeText({ tabId: Number(id), text: article[id] ? '●' : text }).catch(() => {})));
-}
-
-let badgeTimer = null;
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes[store.KEYS.entries]) return;
-  clearTimeout(badgeTimer);
-  badgeTimer = setTimeout(refreshBadge, 400);
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  chrome.alarms.create('wk-badge', { periodInMinutes: 15 });
-  refreshBadge();
   processEnrichQueue();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'wk-badge') refreshBadge();
   if (alarm.name === 'wk-enrich') processEnrichQueue();
 });
 

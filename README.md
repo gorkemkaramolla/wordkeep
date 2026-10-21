@@ -28,21 +28,10 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 
 ## Learn what you saved
 
-Saving is half of it. Click **Start practice** in the side panel (the toolbar badge shows how
-many words are due) for a short daily session, Duolingo style:
-
-- New words are introduced with their translation, pronunciation, definition and the sentence
-  you found them in, then quizzed a few cards later.
-- Exercises get harder as a word gets stronger: choose the meaning → fill the blank in your own
-  sentence → type the word → fill the blank in a new dictionary sentence. Sentences are rebuilt
-  from tiles. Listening exercises appear when the browser has a voice for the language.
-- Answers are graded automatically; a wrong answer comes back later in the same session.
-- Scheduling uses FSRS-5 (the memory model behind modern Anki). Saving a word you already have
-  moves it to the front of the next session, because looking it up again means it was not known.
-- The **Progress** tab shows your streak, accuracy, reviews per day, what is coming up and your
-  words by memory strength. Words can be exported to Anki.
-
-The design is in [docs/LEARNING.md](docs/LEARNING.md).
+Each saved word keeps the sentence you found it in, and is enriched in the background with
+its base form, pronunciation, definition and dictionary examples. A memory model (FSRS-5)
+tracks how well you know each word; looking a word up again marks it as not yet known.
+Words can be exported to Anki. The design is in [docs/LEARNING.md](docs/LEARNING.md).
 
 ## Translation
 
@@ -65,24 +54,21 @@ extension/             what you load unpacked / zip for the Web Store
   content.js           selection trigger + translation card (Shadow DOM), toast
   shared/              storage, translate (provider chain), i18n, util, design tokens
   panel/               side panel (opens from the toolbar icon)
-  practice/            practice session screen
-  options/             manager, progress and settings page
-  shared/learn/        FSRS memory model, grading, exercises, session planning (pure, unit tested)
+  options/             manager and settings page
+  shared/learn/        FSRS memory model and due-item helpers (pure, unit tested)
   _locales/{en,tr}     UI strings
   icons/               PNG icons
 scripts/make-icons.mjs icon generator
-test/unit/             node:test unit tests for the learning engine
+test/unit/             node:test unit tests for the memory model and enrichment
 test/e2e.mjs           Playwright: selection, card, panel, manager
-test/practice.e2e.mjs  Playwright: a full seeded practice session
 ```
 
 ## Test
 
 ```
 pnpm install
-pnpm test:unit       # learning engine, under a second
+pnpm test:unit       # memory model and enrichment, under a second
 pnpm test:e2e        # drives the real extension in Chromium, ~4 min
-UI_LANG=tr node test/practice.e2e.mjs   # Turkish UI
 ```
 
 Screenshots land in `test/screenshots/`.

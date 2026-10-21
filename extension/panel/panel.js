@@ -1,8 +1,7 @@
 import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
-import { relativeTime, relativeFuture, truncate } from '../shared/util.js';
+import { relativeTime, truncate } from '../shared/util.js';
 import { strengthOf } from '../shared/learn/fsrs.js';
-import { dueItems, newItems, nextDue, dayKey, streak } from '../shared/learn/session.js';
 
 localizeDocument();
 
@@ -55,68 +54,6 @@ chrome.tabs.onActivated.addListener(refreshTabState);
 chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete' || info.url) refreshTabState(); });
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'session' && changes.articleTabs) refreshTabState(); });
 refreshTabState();
-
-/* ---------- practice card ---------- */
-const CHECK = '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
-let stats = { days: {} };
-let settings = null;
-
-async function renderPractice() {
-  settings ||= await store.getSettings();
-  const now = Date.now();
-  const today = dayKey(now);
-  const done = stats.days[today]?.reviews || 0;
-  const goal = Math.max(1, settings.sessionSize);
-  const due = dueItems(all, now).length;
-  const fresh = Math.min(newItems(all).length, Math.max(0, settings.newPerDay - (stats.days[today]?.newLearned || 0)));
-  const s = streak(stats.days, today);
-
-  $('p-ring-value').style.strokeDashoffset = String(119.4 * (1 - Math.min(1, done / goal)));
-  $('p-streak').hidden = !s;
-  $('p-streak-count').textContent = s;
-  const btn = $('btn-practice');
-  const center = $('p-ring-center');
-  const hasWords = all.some((e) => e.translation && e.status !== 'known');
-
-  if (due || fresh) {
-    center.textContent = String(due + fresh > 99 ? '99+' : due + fresh);
-    $('p-main').textContent = due ? t('toReview', due) : t('newReady', fresh);
-    $('p-sub').textContent = [due && fresh ? t('newReady', fresh) : '', todayText(done, goal)].filter(Boolean).join(' · ');
-    btn.textContent = t('startPractice');
-    btn.className = 'btn primary large full';
-    btn.hidden = false;
-    btn.onclick = () => openPractice('');
-  } else if (hasWords) {
-    center.innerHTML = CHECK;
-    $('p-main').textContent = t('emptyCaughtUpTitle');
-    const nd = nextDue(all, now);
-    $('p-sub').textContent = [nd ? t('nextReview', relativeFuture(nd, locale)) : '', done ? todayText(done, goal) : ''].filter(Boolean).join(' · ');
-    const canExtra = all.some((e) => e.srs && e.status !== 'known');
-    btn.textContent = t('extraPractice');
-    btn.className = 'btn large full';
-    btn.hidden = !canExtra;
-    btn.onclick = () => openPractice('?extra=1');
-  } else {
-    center.textContent = '';
-    $('p-main').textContent = t('practiceTitle');
-    $('p-sub').textContent = t('practiceEmptyHint');
-    btn.hidden = true;
-  }
-}
-
-const todayText = (done, goal) => (done >= goal ? t('todayDone', done) : t('todayGoal', done, goal));
-
-function openPractice(query) {
-  chrome.tabs.create({ url: chrome.runtime.getURL(`practice/practice.html${query}`) });
-}
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local') return;
-  if (changes[store.KEYS.stats]) stats = changes[store.KEYS.stats].newValue || { days: {} };
-  if (changes[store.KEYS.settings]) settings = null;
-  if (changes[store.KEYS.stats] || changes[store.KEYS.settings]) renderPractice();
-});
-setInterval(renderPractice, 60_000);
 
 function strengthBars(srs) {
   const n = strengthOf(srs);
@@ -211,5 +148,5 @@ $('btn-settings').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#settings') });
 });
 
-store.onEntriesChanged((entries) => { all = entries; render(); renderPractice(); });
-Promise.all([store.getAll(), store.getStats()]).then(([entries, st]) => { all = entries; stats = st; render(); renderPractice(); });
+store.onEntriesChanged((entries) => { all = entries; render(); });
+store.getAll().then((entries) => { all = entries; render(); });

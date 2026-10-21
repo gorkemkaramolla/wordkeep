@@ -2,7 +2,6 @@ import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
 import { formatDate, toCsv, truncate, relativeFuture } from '../shared/util.js';
 import { stageOf } from '../shared/learn/fsrs.js';
-import { renderProgress } from './progress.js';
 
 localizeDocument();
 
@@ -54,14 +53,11 @@ const els = {
 /* ---------- tabs ---------- */
 function showTab(name) {
   for (const b of document.querySelectorAll('.nav-item')) b.classList.toggle('active', b.dataset.tab === name);
-  for (const tab of ['manager', 'progress', 'settings']) $(`panel-${tab}`).hidden = name !== tab;
+  for (const tab of ['manager', 'settings']) $(`panel-${tab}`).hidden = name !== tab;
   history.replaceState(null, '', name === 'manager' ? '#' : `#${name}`);
-  if (name === 'progress') renderProgress(all, stats, currentSettings);
 }
 for (const b of document.querySelectorAll('.nav-item')) b.addEventListener('click', () => showTab(b.dataset.tab));
-const initialTab = ['settings', 'progress'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'manager';
-let stats = { days: {} };
-let currentSettings = { newPerDay: 8 };
+const initialTab = location.hash.slice(1) === 'settings' ? 'settings' : 'manager';
 
 /* ---------- filtering ---------- */
 function visibleEntries() {
@@ -338,7 +334,6 @@ async function exportAnki() {
   download(`wordkeep-anki-${stamp()}.txt`, new Blob([body], { type: 'text/plain;charset=utf-8' }));
 }
 for (const id of ['btn-export-anki', 'btn-export-anki-2']) $(id).addEventListener('click', exportAnki);
-$('btn-progress-practice').addEventListener('click', (e) => chrome.tabs.create({ url: chrome.runtime.getURL(`practice/practice.html${e.currentTarget.dataset.query || ''}`) }));
 for (const id of ['btn-import', 'btn-import-2']) $(id).addEventListener('click', () => fileInput.click());
 $('btn-clear').addEventListener('click', async () => {
   if (!all.length) return;
@@ -352,23 +347,8 @@ const sLang = $('s-lang'), sLang2 = $('s-lang2'), sAdaptive = $('s-adaptive'), s
 sLang.replaceChildren(...LANGS.map(([code, name]) => option(code, name)));
 sLang2.replaceChildren(option('', t('none')), ...LANGS.map(([code, name]) => option(code, name)));
 
-const sSession = $('s-session'), sNewDay = $('s-newday'), sRetention = $('s-retention'), sSpeak = $('s-speak'), sSounds = $('s-sounds');
-const ensureOption = (select, value) => { if (![...select.options].some((o) => o.value === String(value))) select.append(option(String(value), String(value))); };
-sSession.addEventListener('change', () => saveSetting({ sessionSize: Number(sSession.value) }));
-sNewDay.addEventListener('change', () => saveSetting({ newPerDay: Number(sNewDay.value) }));
-sRetention.addEventListener('change', () => saveSetting({ retention: Number(sRetention.value) }));
-sSpeak.addEventListener('change', () => saveSetting({ autoSpeak: sSpeak.checked }));
-sSounds.addEventListener('change', () => saveSetting({ sounds: sSounds.checked }));
-
 async function loadSettings() {
   const s = await store.getSettings();
-  currentSettings = s;
-  if (!$('panel-progress').hidden) renderProgress(all, stats, currentSettings);
-  ensureOption(sSession, s.sessionSize); sSession.value = String(s.sessionSize);
-  ensureOption(sNewDay, s.newPerDay); sNewDay.value = String(s.newPerDay);
-  sRetention.value = String(s.retention);
-  sSpeak.checked = s.autoSpeak;
-  sSounds.checked = s.sounds;
   if (!LANGS.some(([c]) => c === s.targetLang)) sLang.append(option(s.targetLang, s.targetLang));
   sLang.value = s.targetLang;
   if (s.secondaryLang && !LANGS.some(([c]) => c === s.secondaryLang)) sLang2.append(option(s.secondaryLang, s.secondaryLang));
@@ -404,11 +384,7 @@ function toast(msg) {
 
 for (const el of [els.q, els.fType, els.fStage, els.fTag, els.sort]) el.addEventListener('input', render);
 
-const progressVisible = () => !$('panel-progress').hidden;
-store.onEntriesChanged((entries) => { all = entries; refreshTagFilter(); render(); if (progressVisible()) renderProgress(all, stats, currentSettings); });
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && changes[store.KEYS.stats]) { stats = changes[store.KEYS.stats].newValue || { days: {} }; if (progressVisible()) renderProgress(all, stats, currentSettings); }
-});
+store.onEntriesChanged((entries) => { all = entries; refreshTagFilter(); render(); });
 store.onSettingsChanged(loadSettings);
-Promise.all([store.getAll(), store.getStats()]).then(([entries, st]) => { all = entries; stats = st; refreshTagFilter(); render(); showTab(initialTab); });
+store.getAll().then((entries) => { all = entries; refreshTagFilter(); render(); showTab(initialTab); });
 loadSettings();

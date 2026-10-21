@@ -23,12 +23,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   adaptiveTheme: true, // card takes the page's background, accent and font
   autoTranslate: false, // false: show a trigger button; true: open the card instantly everywhere
   maxChars: 500,
-  // practice
-  sessionSize: 12,
-  newPerDay: 8,
-  retention: 0.9,
-  autoSpeak: true,
-  sounds: true,
+  retention: 0.9, // target recall probability for the memory model
 });
 
 const area = chrome.storage.local;
@@ -184,10 +179,10 @@ export async function search(q) {
   );
 }
 
-/* ---------- practice progress ---------- */
+/* ---------- review outcomes ---------- */
 
 /**
- * Persist the outcome of practice in one write per key.
+ * Persist review outcomes in one write per key.
  * results: [{ entryId, srs, grade, kind, ms, r, isNew, correct }]
  */
 export async function recordReviews(results, now = Date.now()) {
@@ -228,7 +223,7 @@ export async function getStats() {
   return v && typeof v === 'object' && v.days ? v : { days: {} };
 }
 
-/** Looked up again while reading: bring it to the front of the next session. */
+/** Looked up again while reading: it was not known, so it is due again now. */
 export async function markDueNow(id, now = Date.now()) {
   return serialized(async () => {
     const all = await getAll();
