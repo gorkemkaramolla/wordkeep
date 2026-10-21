@@ -5,7 +5,9 @@
   "type": "module",
   "description": "Chrome extension: save and translate words while reading",
   "scripts": {
-    "test": "node test/e2e.mjs",
+    "test": "node --test 'test/unit/*.test.mjs' && node test/e2e.mjs",
+    "test:unit": "node --test 'test/unit/*.test.mjs'",
+    "test:e2e": "node test/e2e.mjs",
     "icons": "node scripts/make-icons.mjs",
     "zip": "cd extension && zip -r ../wordkeep-$npm_package_version.zip . -x '*.DS_Store'"
   },
