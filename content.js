@@ -613,11 +613,18 @@
     if (!text) return null;
     const range = sel.getRangeAt(0);
     if (isEditable(range.commonAncestorContainer)) return null;
-    const rect = range.getBoundingClientRect();
+    let rect = range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0 || r.height > 0);
+    // Only real line boxes: a triple-click or a drag past the text adds zero-width boxes
+    // at the start of the next block, which must not pull the UI away from the text.
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+    if (rects.length) {
+      const l = Math.min(...rects.map((r) => r.left)), t2 = Math.min(...rects.map((r) => r.top));
+      const rr = Math.max(...rects.map((r) => r.right)), b = Math.max(...rects.map((r) => r.bottom));
+      rect = { left: l, top: t2, right: rr, bottom: b, width: rr - l, height: b - t2 };
+    }
     const endRect = rects.length ? rects[rects.length - 1] : rect;
-    const focus = focusPoint(sel, rects.length ? rects : [rect]);
+    const focus = focusPoint(sel, rects.length ? rects : [rect], lastPointer);
     let theme = null;
     if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
     const anchorNode = range.commonAncestorContainer;
@@ -631,40 +638,52 @@
    * selections, right-to-left scripts and vertical writing modes alike, because it only
    * compares the caret with the line box that contains it.
    */
-  function focusPoint(sel, rects) {
+  function focusPoint(sel, rects, pointer) {
+    const el = sel.focusNode?.nodeType === 1 ? sel.focusNode : sel.focusNode?.parentElement;
+    const cs = el ? getComputedStyle(el) : null;
+    const vertical = /^vertical|^sideways/.test(cs?.writingMode || '');
+    const rtl = cs?.direction === 'rtl';
+    const inside = (r, x, y) => x >= r.left - 1 && x <= r.right + 1 && y >= r.top - 1 && y <= r.bottom + 1;
+
+    // 1) the focus caret, but only when it sits on the selected text itself
     let caret = null;
     try {
       const r = document.createRange();
       r.setStart(sel.focusNode, sel.focusOffset);
       r.collapse(true);
       const list = r.getClientRects();
-      caret = list.length ? list[0] : r.getBoundingClientRect();
-      if (!caret || (caret.width === 0 && caret.height === 0)) caret = null;
+      const c = list.length ? list[0] : r.getBoundingClientRect();
+      if (c && (c.width > 0 || c.height > 0)) {
+        const cx = (c.left + c.right) / 2, cy = (c.top + c.bottom) / 2;
+        if (rects.some((lb) => inside(lb, cx, cy))) caret = { x: cx, y: cy, top: c.top, bottom: c.bottom };
+      }
     } catch { caret = null; }
 
-    let backward = false;
-    try {
-      const pos = sel.anchorNode.compareDocumentPosition(sel.focusNode);
-      backward = pos === 0 ? sel.focusOffset < sel.anchorOffset : !!(pos & Node.DOCUMENT_POSITION_PRECEDING);
-    } catch { /* keep forward */ }
-
-    const el = sel.focusNode?.nodeType === 1 ? sel.focusNode : sel.focusNode?.parentElement;
-    const vertical = /^vertical|^sideways/.test(el ? getComputedStyle(el).writingMode : '');
-
+    // 2) otherwise one of the two ends of the selection: for a triple-click the end of the
+    //    paragraph, else whichever end is closer to where the pointer was released
     if (!caret) {
-      // No caret box (focus on an element boundary): use the first/last line box instead.
-      const line = backward ? rects[0] : rects[rects.length - 1];
-      const rtl = el && getComputedStyle(el).direction === 'rtl';
-      const atStart = backward !== !!rtl; // start of a line is on the right in RTL
-      caret = { left: atStart ? line.left : line.right, right: atStart ? line.left : line.right, top: line.top, bottom: line.bottom, width: 0, height: line.height };
+      const first = rects[0], last = rects[rects.length - 1];
+      const startPt = { x: rtl ? first.right : first.left, y: (first.top + first.bottom) / 2, top: first.top, bottom: first.bottom };
+      const endPt = { x: rtl ? last.left : last.right, y: (last.top + last.bottom) / 2, top: last.top, bottom: last.bottom };
+      let useEnd = true;
+      if (pointer && pointer.detail < 3) {
+        const d = (p) => Math.hypot(p.x - pointer.x, p.y - pointer.y);
+        useEnd = d(endPt) <= d(startPt);
+      } else if (!pointer) {
+        try {
+          const pos = sel.anchorNode.compareDocumentPosition(sel.focusNode);
+          const backward = pos === 0 ? sel.focusOffset < sel.anchorOffset : !!(pos & Node.DOCUMENT_POSITION_PRECEDING);
+          useEnd = !backward;
+        } catch { /* keep end */ }
+      }
+      caret = useEnd ? endPt : startPt;
     }
-    const cy = (caret.top + caret.bottom) / 2, cx = (caret.left + caret.right) / 2;
-    const line = rects.find((r) => cy >= r.top - 1 && cy <= r.bottom + 1 && cx >= r.left - 1 && cx <= r.right + 1)
-      || rects.find((r) => cy >= r.top - 1 && cy <= r.bottom + 1) || rects[backward ? 0 : rects.length - 1];
+
+    const line = rects.find((lb) => inside(lb, caret.x, caret.y)) || rects[rects.length - 1];
     let side;
-    if (vertical) side = cy >= (line.top + line.bottom) / 2 ? 'below' : 'above';
-    else side = cx >= (line.left + line.right) / 2 ? 'right' : 'left';
-    return { x: cx, top: caret.top, bottom: caret.bottom, side };
+    if (vertical) side = caret.y >= (line.top + line.bottom) / 2 ? 'below' : 'above';
+    else side = caret.x >= (line.left + line.right) / 2 ? 'right' : 'left';
+    return { x: caret.x, top: line.top, bottom: line.bottom, side };
   }
 
   function extractContext(range, text) {
@@ -719,15 +738,17 @@
     if (current) hideAll();
   }, { capture: true, signal });
 
+  let lastPointer = null; // { x, y, detail } from the mouseup that produced the selection
   document.addEventListener('mouseup', (e) => {
     if (e.button !== 0) return;
     if (host && e.composedPath().includes(host)) return;
     if (isEditable(e.target)) return;
+    lastPointer = { x: e.clientX, y: e.clientY, detail: e.detail };
     setTimeout(maybeShow, 0);
   }, { capture: true, signal });
 
   document.addEventListener('keyup', (e) => {
-    if (e.key === 'Shift' && !isEditable(document.activeElement)) setTimeout(maybeShow, 0);
+    if (e.key === 'Shift' && !isEditable(document.activeElement)) { lastPointer = null; setTimeout(maybeShow, 0); }
   }, { capture: true, signal });
 
   document.addEventListener('keydown', (e) => {

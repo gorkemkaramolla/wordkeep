@@ -194,6 +194,31 @@ await selectWord('#ar', 'عربية'); await triggerBtn.waitFor({ state: 'visibl
 await page.screenshot({ path: OUT + '0b-trigger-rtl.png' });
 await page.keyboard.press('Escape');
 
+// triple-click selects the paragraph (Chrome extends it to the next block): trigger stays at the paragraph's last line
+{
+  await page.mouse.click(30, 30); await triggerBtn.waitFor({ state: 'hidden', timeout: 3000 });
+  const pb = await page.locator('#p2').boundingBox();
+  await page.mouse.click(pb.x + 40, pb.y + 10, { clickCount: 3 });
+  await triggerBtn.waitFor({ state: 'visible', timeout: 3000 }); await page.waitForTimeout(350);
+  const tb = await triggerBtn.boundingBox();
+  const lastLine = await page.evaluate(() => { const rs = [...getSelection().getRangeAt(0).getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5); const l = rs[rs.length - 1]; return { right: l.right, top: l.top, bottom: l.bottom }; });
+  const ok = tb.x >= lastLine.right - 2 && tb.y + tb.height >= lastLine.top - 40 && tb.y <= lastLine.bottom + 10;
+  log('triple-click -> trigger at paragraph end:', ok, JSON.stringify({ trigger: [Math.round(tb.x), Math.round(tb.y)], lastLine: [Math.round(lastLine.right), Math.round(lastLine.top)] }));
+  await page.screenshot({ path: OUT + '0d-trigger-triple.png' });
+  await page.keyboard.press('Escape');
+}
+// drag released far from the text (into empty space to the right): trigger must stay on the selection
+{
+  await page.mouse.click(30, 30); await triggerBtn.waitFor({ state: 'hidden', timeout: 3000 });
+  const b = await page.evaluate(() => { const n = document.querySelector('#p2').firstChild; const i = n.textContent.indexOf('ubiquitous'); const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 10); const k = r.getBoundingClientRect(); return { l: k.left, r: k.right, y: k.top + k.height / 2, bottom: k.bottom }; });
+  await page.mouse.move(b.l + 1, b.y); await page.mouse.down(); await page.mouse.move(b.r - 1, b.y, { steps: 4 }); await page.mouse.move(1200, b.y + 6, { steps: 4 }); await page.mouse.up();
+  await triggerBtn.waitFor({ state: 'visible', timeout: 3000 }); await page.waitForTimeout(350);
+  const tb = await triggerBtn.boundingBox();
+  const selR = await page.evaluate(() => { const rs = [...getSelection().getRangeAt(0).getClientRects()].filter((r) => r.width > 0.5); return Math.max(...rs.map((r) => r.right)); });
+  log('far release -> trigger hugs the selection end:', Math.abs(tb.x - selR) < 40, JSON.stringify({ triggerX: Math.round(tb.x), selRight: Math.round(selR) }));
+  await page.keyboard.press('Escape');
+}
+
 // collision: a rival bubble appears 100 ms after mouseup where our trigger would sit
 {
   const d2 = await drag('#p5', 'assistant', false);
