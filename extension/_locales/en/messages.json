@@ -110,10 +110,10 @@
     "message": "Known"
   },
   "markKnown": {
-    "message": "Mark as known"
+    "message": "I know this — skip it in practice"
   },
   "markLearning": {
-    "message": "Mark as learning"
+    "message": "Bring back into practice"
   },
   "allTags": {
     "message": "All tags"
@@ -515,6 +515,186 @@
     "message": "Next review $WHEN$.",
     "placeholders": {
       "when": {
+        "content": "$1"
+      }
+    }
+  },
+  "startPractice": {
+    "message": "Start practice"
+  },
+  "practiceEmptyHint": {
+    "message": "Save words while reading to start practising."
+  },
+  "toReview": {
+    "message": "$COUNT$ to review",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "newReady": {
+    "message": "$COUNT$ new",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "todayGoal": {
+    "message": "$DONE$/$GOAL$ today",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "goal": {
+        "content": "$2"
+      }
+    }
+  },
+  "nextReview": {
+    "message": "Next review $WHEN$",
+    "placeholders": {
+      "when": {
+        "content": "$1"
+      }
+    }
+  },
+  "strengthLabel": {
+    "message": "Memory strength $N$ of 4",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "progress": {
+    "message": "Progress"
+  },
+  "statStreak": {
+    "message": "Day streak"
+  },
+  "statDue": {
+    "message": "Due now"
+  },
+  "statReviews30": {
+    "message": "Reviews, last 30 days"
+  },
+  "statAccuracy30": {
+    "message": "Accuracy, last 30 days"
+  },
+  "chartActivity": {
+    "message": "Reviews per day"
+  },
+  "chartActivitySub": {
+    "message": "Last 30 days"
+  },
+  "chartForecast": {
+    "message": "Coming up"
+  },
+  "chartForecastSub": {
+    "message": "Reviews due in the next 7 days"
+  },
+  "chartStrength": {
+    "message": "Your words by memory strength"
+  },
+  "stageNew": {
+    "message": "New"
+  },
+  "stageLearning": {
+    "message": "Learning"
+  },
+  "stageYoung": {
+    "message": "Familiar"
+  },
+  "stageMature": {
+    "message": "Strong"
+  },
+  "stageMastered": {
+    "message": "Mastered"
+  },
+  "today": {
+    "message": "Today"
+  },
+  "progressEmpty": {
+    "message": "Practise a few times and your progress will show up here."
+  },
+  "filterAllProgress": {
+    "message": "All progress"
+  },
+  "filterDue": {
+    "message": "Due now"
+  },
+  "resetProgress": {
+    "message": "Reset progress"
+  },
+  "exportAnki": {
+    "message": "Export for Anki"
+  },
+  "entriesCountShort": {
+    "message": "Words"
+  },
+  "settingsPractice": {
+    "message": "Practice"
+  },
+  "settingsSessionSize": {
+    "message": "Exercises per session"
+  },
+  "settingsNewPerDay": {
+    "message": "New words per day"
+  },
+  "settingsNewPerDayHint": {
+    "message": "Keeps a big reading day from turning into a review backlog."
+  },
+  "settingsRetention": {
+    "message": "Review intensity"
+  },
+  "settingsRetentionHint": {
+    "message": "Higher intensity means more frequent reviews and better recall."
+  },
+  "retentionRelaxed": {
+    "message": "Relaxed"
+  },
+  "retentionBalanced": {
+    "message": "Balanced"
+  },
+  "retentionIntensive": {
+    "message": "Intensive"
+  },
+  "settingsAutoSpeak": {
+    "message": "Pronounce words automatically"
+  },
+  "settingsSounds": {
+    "message": "Sound effects"
+  },
+  "tipReviews": {
+    "message": "$COUNT$ reviews",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipAccuracy": {
+    "message": "$PCT$% correct",
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipDue": {
+    "message": "$COUNT$ due",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "todayDone": {
+    "message": "$COUNT$ reviews today",
+    "placeholders": {
+      "count": {
         "content": "$1"
       }
     }

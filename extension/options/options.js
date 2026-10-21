@@ -1,6 +1,8 @@
 import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
-import { formatDate, toCsv, truncate } from '../shared/util.js';
+import { formatDate, toCsv, truncate, relativeFuture } from '../shared/util.js';
+import { stageOf } from '../shared/learn/fsrs.js';
+import { renderProgress } from './progress.js';
 
 localizeDocument();
 
@@ -11,6 +13,7 @@ const ICONS = {
   edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
   translate: '<svg viewBox="0 0 24 24"><path d="M5 8h10M9 4v4M7 20l5-12 5 12M9 16h6"/></svg>',
+  reset: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
 };
 
 /* ---------- languages (curated; Google supports all of these) ---------- */
@@ -43,7 +46,7 @@ function segmented(el) {
 }
 
 const els = {
-  q: $('q'), fType: segmented($('f-type')), fStatus: segmented($('f-status')), fTag: $('f-tag'), sort: $('sort'),
+  q: $('q'), fType: segmented($('f-type')), fStage: $('f-stage'), fTag: $('f-tag'), sort: $('sort'),
   rows: $('rows'), empty: $('empty'), noResults: $('no-results'), foot: $('foot'), navCount: $('nav-count'),
   bulk: $('bulk'), bulkCount: $('bulk-count'), checkAll: $('check-all'),
 };
@@ -51,20 +54,30 @@ const els = {
 /* ---------- tabs ---------- */
 function showTab(name) {
   for (const b of document.querySelectorAll('.nav-item')) b.classList.toggle('active', b.dataset.tab === name);
-  $('panel-manager').hidden = name !== 'manager';
-  $('panel-settings').hidden = name !== 'settings';
-  history.replaceState(null, '', name === 'settings' ? '#settings' : '#');
+  for (const tab of ['manager', 'progress', 'settings']) $(`panel-${tab}`).hidden = name !== tab;
+  history.replaceState(null, '', name === 'manager' ? '#' : `#${name}`);
+  if (name === 'progress') renderProgress(all, stats, currentSettings);
 }
 for (const b of document.querySelectorAll('.nav-item')) b.addEventListener('click', () => showTab(b.dataset.tab));
-showTab(location.hash === '#settings' ? 'settings' : 'manager');
+const initialTab = ['settings', 'progress'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'manager';
+let stats = { days: {} };
+let currentSettings = { newPerDay: 8 };
 
 /* ---------- filtering ---------- */
 function visibleEntries() {
   const q = els.q.value.trim().toLowerCase();
-  const type = els.fType.value, status = els.fStatus.value, tag = els.fTag.value;
+  const type = els.fType.value, stage = els.fStage.value, tag = els.fTag.value;
+  const now = Date.now();
+  const stageMatch = (e) => {
+    if (!stage) return true;
+    if (stage === 'known') return e.status === 'known';
+    if (e.status === 'known') return false;
+    if (stage === 'due') return !!e.srs && e.srs.due <= now && !!e.translation;
+    return stageOf(e.srs) === stage;
+  };
   let items = all.filter((e) =>
     (!type || e.type === type) &&
-    (!status || e.status === status) &&
+    stageMatch(e) &&
     (!tag || e.tags.includes(tag)) &&
     (!q || e.normalized.includes(q) || e.translation.toLowerCase().includes(q) || e.note.toLowerCase().includes(q) || e.tags.some((x) => x.includes(q))));
   switch (els.sort.value) {
@@ -172,11 +185,19 @@ function viewRow(e) {
   const date = document.createElement('span'); date.className = 'date'; date.textContent = formatDate(e.createdAt, locale);
   const statusBtn = document.createElement('button');
   statusBtn.className = 'status-btn';
-  const badge = document.createElement('span'); badge.className = `badge ${e.status}`; badge.textContent = t(e.status === 'known' ? 'statusKnown' : 'statusLearning');
+  const stage = e.status === 'known' ? 'known' : stageOf(e.srs);
+  const STAGE_KEY = { known: 'statusKnown', new: 'stageNew', learning: 'stageLearning', young: 'stageYoung', mature: 'stageMature', mastered: 'stageMastered' };
+  const badge = document.createElement('span'); badge.className = `badge stage-${stage}`; badge.textContent = t(STAGE_KEY[stage]);
   statusBtn.append(badge);
   statusBtn.title = e.status === 'known' ? t('markLearning') : t('markKnown');
   statusBtn.addEventListener('click', () => store.update(e.id, { status: e.status === 'known' ? 'learning' : 'known' }));
   metaCell.append(date, statusBtn);
+  if (e.srs && e.status !== 'known') {
+    const dueEl = document.createElement('span');
+    dueEl.className = 'due' + (e.srs.due <= Date.now() ? ' now' : '');
+    dueEl.textContent = e.srs.due <= Date.now() ? t('filterDue') : relativeFuture(e.srs.due, locale);
+    metaCell.append(dueEl);
+  }
 
   // actions
   const actions = cell('c-actions');
@@ -191,7 +212,13 @@ function viewRow(e) {
   ed.addEventListener('click', () => { editingId = e.id; render(); });
   const del = iconBtn('trash', t('delete'), 'danger');
   del.addEventListener('click', () => store.remove(e.id));
-  actions.append(re, ed, del);
+  actions.append(re, ed);
+  if (e.srs) {
+    const reset = iconBtn('reset', t('resetProgress'));
+    reset.addEventListener('click', async () => { await store.resetProgress(e.id); toast(t('resetProgress') + ' ✓'); });
+    actions.append(reset);
+  }
+  actions.append(del);
 
   const long = e.text.length > 140 || e.translation.length > 140;
   if (long) {
@@ -292,6 +319,26 @@ const fileInput = $('file-import');
 fileInput.addEventListener('change', () => { if (fileInput.files[0]) importFile(fileInput.files[0]); fileInput.value = ''; });
 for (const id of ['btn-export-json', 'btn-export-json-2']) $(id).addEventListener('click', exportJson);
 $('btn-export-csv').addEventListener('click', exportCsv);
+
+/** Anki "Notes in Plain Text": tab separated, HTML allowed, tags in the last column. */
+async function exportAnki() {
+  const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\t\r\n]+/g, ' ');
+  const rows = (await store.getAll()).filter((e) => e.translation).map((e) => {
+    const senses = (e.info?.senses || []).filter((x) => x.toLowerCase() !== e.translation.toLowerCase()).slice(0, 4);
+    const back = esc(e.translation) + (senses.length ? `<br><small>${senses.map(esc).join(' · ')}</small>` : '');
+    let ctx = esc(e.context);
+    if (e.context) {
+      const i = e.context.toLowerCase().indexOf(e.text.toLowerCase());
+      if (i >= 0) ctx = esc(e.context.slice(0, i)) + `<b>${esc(e.context.slice(i, i + e.text.length))}</b>` + esc(e.context.slice(i + e.text.length));
+    }
+    const tags = ['wordkeep', e.type, ...e.tags].map((x) => x.replace(/\s+/g, '_')).join(' ');
+    return [esc(e.text), back, ctx, esc(e.info?.phonetic ? `/${e.info.phonetic}/` : ''), esc(e.sourceTitle), tags].join('\t');
+  });
+  const body = ['#separator:tab', '#html:true', '#tags column:6', ...rows].join('\n');
+  download(`wordkeep-anki-${stamp()}.txt`, new Blob([body], { type: 'text/plain;charset=utf-8' }));
+}
+for (const id of ['btn-export-anki', 'btn-export-anki-2']) $(id).addEventListener('click', exportAnki);
+$('btn-progress-practice').addEventListener('click', (e) => chrome.tabs.create({ url: chrome.runtime.getURL(`practice/practice.html${e.currentTarget.dataset.query || ''}`) }));
 for (const id of ['btn-import', 'btn-import-2']) $(id).addEventListener('click', () => fileInput.click());
 $('btn-clear').addEventListener('click', async () => {
   if (!all.length) return;
@@ -305,8 +352,23 @@ const sLang = $('s-lang'), sLang2 = $('s-lang2'), sAdaptive = $('s-adaptive'), s
 sLang.replaceChildren(...LANGS.map(([code, name]) => option(code, name)));
 sLang2.replaceChildren(option('', t('none')), ...LANGS.map(([code, name]) => option(code, name)));
 
+const sSession = $('s-session'), sNewDay = $('s-newday'), sRetention = $('s-retention'), sSpeak = $('s-speak'), sSounds = $('s-sounds');
+const ensureOption = (select, value) => { if (![...select.options].some((o) => o.value === String(value))) select.append(option(String(value), String(value))); };
+sSession.addEventListener('change', () => saveSetting({ sessionSize: Number(sSession.value) }));
+sNewDay.addEventListener('change', () => saveSetting({ newPerDay: Number(sNewDay.value) }));
+sRetention.addEventListener('change', () => saveSetting({ retention: Number(sRetention.value) }));
+sSpeak.addEventListener('change', () => saveSetting({ autoSpeak: sSpeak.checked }));
+sSounds.addEventListener('change', () => saveSetting({ sounds: sSounds.checked }));
+
 async function loadSettings() {
   const s = await store.getSettings();
+  currentSettings = s;
+  if (!$('panel-progress').hidden) renderProgress(all, stats, currentSettings);
+  ensureOption(sSession, s.sessionSize); sSession.value = String(s.sessionSize);
+  ensureOption(sNewDay, s.newPerDay); sNewDay.value = String(s.newPerDay);
+  sRetention.value = String(s.retention);
+  sSpeak.checked = s.autoSpeak;
+  sSounds.checked = s.sounds;
   if (!LANGS.some(([c]) => c === s.targetLang)) sLang.append(option(s.targetLang, s.targetLang));
   sLang.value = s.targetLang;
   if (s.secondaryLang && !LANGS.some(([c]) => c === s.secondaryLang)) sLang2.append(option(s.secondaryLang, s.secondaryLang));
@@ -340,9 +402,13 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
 }
 
-for (const el of [els.q, els.fType, els.fStatus, els.fTag, els.sort]) el.addEventListener('input', render);
+for (const el of [els.q, els.fType, els.fStage, els.fTag, els.sort]) el.addEventListener('input', render);
 
-store.onEntriesChanged((entries) => { all = entries; refreshTagFilter(); render(); });
+const progressVisible = () => !$('panel-progress').hidden;
+store.onEntriesChanged((entries) => { all = entries; refreshTagFilter(); render(); if (progressVisible()) renderProgress(all, stats, currentSettings); });
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[store.KEYS.stats]) { stats = changes[store.KEYS.stats].newValue || { days: {} }; if (progressVisible()) renderProgress(all, stats, currentSettings); }
+});
 store.onSettingsChanged(loadSettings);
-store.getAll().then((entries) => { all = entries; refreshTagFilter(); render(); });
+Promise.all([store.getAll(), store.getStats()]).then(([entries, st]) => { all = entries; stats = st; refreshTagFilter(); render(); showTab(initialTab); });
 loadSettings();

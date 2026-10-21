@@ -110,10 +110,10 @@
     "message": "Biliyorum"
   },
   "markKnown": {
-    "message": "Biliyorum olarak işaretle"
+    "message": "Bunu biliyorum, pratikte sorma"
   },
   "markLearning": {
-    "message": "Öğreniliyor olarak işaretle"
+    "message": "Pratiğe geri al"
   },
   "allTags": {
     "message": "Tüm etiketler"
@@ -515,6 +515,186 @@
     "message": "Sonraki tekrar $WHEN$.",
     "placeholders": {
       "when": {
+        "content": "$1"
+      }
+    }
+  },
+  "startPractice": {
+    "message": "Pratiğe başla"
+  },
+  "practiceEmptyHint": {
+    "message": "Pratiğe başlamak için okurken kelime kaydet."
+  },
+  "toReview": {
+    "message": "$COUNT$ tekrar",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "newReady": {
+    "message": "$COUNT$ yeni",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "todayGoal": {
+    "message": "bugün $DONE$/$GOAL$",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "goal": {
+        "content": "$2"
+      }
+    }
+  },
+  "nextReview": {
+    "message": "Sonraki tekrar $WHEN$",
+    "placeholders": {
+      "when": {
+        "content": "$1"
+      }
+    }
+  },
+  "strengthLabel": {
+    "message": "Hafıza gücü $N$/4",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "progress": {
+    "message": "İlerleme"
+  },
+  "statStreak": {
+    "message": "Günlük seri"
+  },
+  "statDue": {
+    "message": "Şu an tekrar"
+  },
+  "statReviews30": {
+    "message": "Tekrar, son 30 gün"
+  },
+  "statAccuracy30": {
+    "message": "Doğruluk, son 30 gün"
+  },
+  "chartActivity": {
+    "message": "Günlük tekrar"
+  },
+  "chartActivitySub": {
+    "message": "Son 30 gün"
+  },
+  "chartForecast": {
+    "message": "Yaklaşan tekrarlar"
+  },
+  "chartForecastSub": {
+    "message": "Önümüzdeki 7 günde tekrar edilecekler"
+  },
+  "chartStrength": {
+    "message": "Kelimelerin hafıza gücüne göre"
+  },
+  "stageNew": {
+    "message": "Yeni"
+  },
+  "stageLearning": {
+    "message": "Öğreniliyor"
+  },
+  "stageYoung": {
+    "message": "Tanıdık"
+  },
+  "stageMature": {
+    "message": "Güçlü"
+  },
+  "stageMastered": {
+    "message": "Öğrenildi"
+  },
+  "today": {
+    "message": "Bugün"
+  },
+  "progressEmpty": {
+    "message": "Birkaç kez pratik yap, ilerlemen burada görünecek."
+  },
+  "filterAllProgress": {
+    "message": "Tüm ilerleme"
+  },
+  "filterDue": {
+    "message": "Tekrar zamanı"
+  },
+  "resetProgress": {
+    "message": "İlerlemeyi sıfırla"
+  },
+  "exportAnki": {
+    "message": "Anki için dışa aktar"
+  },
+  "entriesCountShort": {
+    "message": "Kelime"
+  },
+  "settingsPractice": {
+    "message": "Pratik"
+  },
+  "settingsSessionSize": {
+    "message": "Oturum başına egzersiz"
+  },
+  "settingsNewPerDay": {
+    "message": "Günlük yeni kelime"
+  },
+  "settingsNewPerDayHint": {
+    "message": "Çok okuduğun bir günün tekrar yığınına dönüşmesini önler."
+  },
+  "settingsRetention": {
+    "message": "Tekrar yoğunluğu"
+  },
+  "settingsRetentionHint": {
+    "message": "Yüksek yoğunluk daha sık tekrar ve daha iyi hatırlama demek."
+  },
+  "retentionRelaxed": {
+    "message": "Rahat"
+  },
+  "retentionBalanced": {
+    "message": "Dengeli"
+  },
+  "retentionIntensive": {
+    "message": "Yoğun"
+  },
+  "settingsAutoSpeak": {
+    "message": "Kelimeleri otomatik seslendir"
+  },
+  "settingsSounds": {
+    "message": "Ses efektleri"
+  },
+  "tipReviews": {
+    "message": "$COUNT$ tekrar",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipAccuracy": {
+    "message": "%$PCT$ doğru",
+    "placeholders": {
+      "pct": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipDue": {
+    "message": "$COUNT$ tekrar",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "todayDone": {
+    "message": "bugün $COUNT$ tekrar",
+    "placeholders": {
+      "count": {
         "content": "$1"
       }
     }

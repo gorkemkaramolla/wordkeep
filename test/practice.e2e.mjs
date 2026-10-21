@@ -47,8 +47,16 @@ const entries = [
   W('Changes are saved automatically.', 'Değişiklikler otomatik olarak kaydedilir.'),
   W('Please try again later.', 'Lütfen daha sonra tekrar deneyin.'),
 ];
+// let the install-time migration finish first, or it can write back the empty list after seeding
+await sw.evaluate(async () => {
+  for (let i = 0; i < 50; i++) {
+    const { wk_meta } = await chrome.storage.local.get('wk_meta');
+    if (wk_meta?.schemaVersion >= 2) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+});
 await sw.evaluate(async (entries) => {
-  await chrome.storage.local.set({ wk_entries: entries, wk_reviews: [], wk_stats: { days: {} } });
+  await chrome.storage.local.set({ wk_entries: entries, wk_reviews: [], wk_stats: { days: {} }, wk_enrich_queue: [] });
 }, entries);
 
 const page = await ctx.newPage();
@@ -154,6 +162,28 @@ await page.goto(`chrome-extension://${extId}/practice/practice.html`);
 await page.waitForSelector('.screen h1', { timeout: 8000 });
 log('second visit:', await page.locator('.screen h1').innerText());
 await snap(`${SHOTS}practice-${scheme}empty.png`);
+
+// progress tab and side panel after a session
+await page.goto(`chrome-extension://${extId}/options/options.html#progress`);
+await page.waitForSelector('#progress-root .kpis', { timeout: 8000 });
+await page.waitForTimeout(400);
+log('progress kpis:', (await page.locator('.kpis').innerText()).replace(/\n/g, ' | '));
+log('strength legend:', (await page.locator('.legend').innerText()).replace(/\n/g, ' '));
+await snap(`${SHOTS}practice-${scheme}progress.png`, { fullPage: true });
+const firstBar = page.locator('.chart-card .slot').last();
+await firstBar.hover();
+await page.waitForTimeout(200);
+log('tooltip:', (await page.locator('.chart-tip').innerText()).replace(/\n/g, ' · '));
+await page.goto(`chrome-extension://${extId}/options/options.html`);
+await page.waitForSelector('#rows .row', { timeout: 8000 });
+await page.waitForTimeout(300);
+await snap(`${SHOTS}practice-${scheme}manager.png`);
+await page.setViewportSize({ width: 380, height: 760 });
+await page.goto(`chrome-extension://${extId}/panel/panel.html`);
+await page.waitForSelector('#p-main', { timeout: 8000 });
+await page.waitForTimeout(400);
+log('panel practice card:', (await page.locator('#practice').innerText()).replace(/\n/g, ' | '));
+await snap(`${SHOTS}practice-${scheme}panel.png`);
 
 log('page errors:', errors.length ? errors : 'none');
 if (errors.length) process.exitCode = 1;

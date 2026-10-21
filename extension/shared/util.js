@@ -45,8 +45,8 @@ export const relativeFuture = (ts, locale) => {
   const rtf = new Intl.RelativeTimeFormat(locale || undefined, { numeric: 'auto' });
   const min = 60_000, hour = 3_600_000, day = 86_400_000;
   if (diff < hour) return rtf.format(Math.max(1, Math.round(diff / min)), 'minute');
-  if (diff < day) return rtf.format(Math.round(diff / hour), 'hour');
-  if (diff < 45 * day) return rtf.format(Math.round(diff / day), 'day');
+  if (diff < 22 * hour) return rtf.format(Math.round(diff / hour), 'hour');
+  if (diff < 45 * day) return rtf.format(Math.max(1, Math.round(diff / day)), 'day');
   return rtf.format(Math.round(diff / (30 * day)), 'month');
 };
 

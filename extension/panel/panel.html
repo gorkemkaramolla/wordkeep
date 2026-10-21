@@ -24,6 +24,22 @@
     </div>
   </header>
 
+  <section class="practice card" id="practice">
+    <div class="ring" id="p-ring" aria-hidden="true">
+      <svg viewBox="0 0 44 44"><circle class="track" cx="22" cy="22" r="19"/><circle class="value" id="p-ring-value" cx="22" cy="22" r="19"/></svg>
+      <span class="ring-center" id="p-ring-center"></span>
+    </div>
+    <div class="p-text">
+      <div class="p-main" id="p-main" data-i18n="practiceTitle"></div>
+      <div class="p-sub" id="p-sub"></div>
+    </div>
+    <div class="streak" id="p-streak" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.5 0 2.2-1.2 2.2-2.6 1.9 1.6 3 3.9 3 6.1A6 6 0 0 1 12 21.5 6 6 0 0 1 6 15.5c0-4.6 4-7.3 6-13.5z"/></svg>
+      <span id="p-streak-count"></span>
+    </div>
+    <button class="btn primary large full" id="btn-practice" hidden></button>
+  </section>
+
   <section class="mode card" id="mode">
     <div class="mode-icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h7"/></svg></div>
     <div class="mode-text">
