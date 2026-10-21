@@ -698,5 +698,9 @@
         "content": "$1"
       }
     }
+  },
+  "localeCode": {
+    "message": "en",
+    "description": "BCP 47 code of this translation; used for date and number formatting."
   }
 }

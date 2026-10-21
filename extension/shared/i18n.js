@@ -8,7 +8,9 @@ export const t = (key, ...subs) => {
   return msg || key;
 };
 
-export const uiLocale = () => chrome.i18n.getUILanguage?.() || navigator.language;
+/** The locale the UI strings are actually shown in, so dates and numbers match the text. */
+export const uiLocale = () =>
+  chrome.i18n.getMessage('localeCode') || chrome.i18n.getUILanguage?.() || navigator.language;
 
 export function localizeDocument(root = document) {
   for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);

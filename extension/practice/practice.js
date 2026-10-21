@@ -556,7 +556,7 @@ async function finish() {
     s ? el('div', { class: 'streak-line', html: ICON.flame }, el('span', { text: t('streakDays', s) })) : null,
     el('div', { class: 'tiles' },
       tile(String(total), t('summaryReviewed')),
-      tile(total ? `${Math.round((correct / total) * 100)}%` : '–', t('summaryAccuracy')),
+      tile(total ? new Intl.NumberFormat(locale, { style: 'percent' }).format(correct / total) : '–', t('summaryAccuracy')),
       tile(String(learned), t('summaryNew')),
       tile(time, t('summaryTime'))),
     wrongIds.length ? el('div', { class: 'mistakes' }, el('h2', { text: t('summaryMistakes') }),

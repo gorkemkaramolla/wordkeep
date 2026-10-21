@@ -108,7 +108,7 @@ export function renderProgress(entries, stats, settings = { newPerDay: 8 }) {
     tile(String(s), t('statStreak')),
     tile(compact(due), t('statDue')),
     tile(compact(reviews30), t('statReviews30')),
-    tile(reviews30 ? `${Math.round((correct30 / reviews30) * 100)}%` : '–', t('statAccuracy30')));
+    tile(reviews30 ? new Intl.NumberFormat(locale, { style: 'percent' }).format(correct30 / reviews30) : '–', t('statAccuracy30')));
 
   const activity = last30.map((k) => {
     const d = days[k] || {};

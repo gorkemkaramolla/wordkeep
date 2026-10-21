@@ -15,7 +15,7 @@ const now = Date.now();
 
 const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'wk-prac-')), {
   headless: false,
-  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en-US'],
+  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, `--lang=${process.env.UI_LANG || 'en-US'}`],
   viewport: { width: 900, height: 820 },
 });
 let [sw] = ctx.serviceWorkers();
@@ -77,7 +77,7 @@ const plan = await page.evaluate(() => window.__practice.steps.map((s) => s.type
 log('plan:', plan.join(' '));
 
 const shot = new Set();
-const scheme = process.env.SCHEME === 'dark' ? 'dark-' : '';
+const scheme = (process.env.UI_LANG ? process.env.UI_LANG + '-' : '') + (process.env.SCHEME === 'dark' ? 'dark-' : '');
 let wrongDone = false;
 const kinds = [];
 for (let i = 0; i < 80; i++) {
