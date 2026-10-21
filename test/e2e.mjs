@@ -132,23 +132,41 @@ await page.evaluate(() => document.dispatchEvent(new MouseEvent('mouseup', { bub
 await page.waitForTimeout(300);
 log('no trigger for textarea:', !(await triggerBtn.isVisible()));
 
-// article mode: card opens without pressing the trigger
-await sw.evaluate(async () => {
+// find the test tab id (no "tabs" permission: probe each tab for our content script)
+const testTabId = await sw.evaluate(async () => {
   const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) { try { const r = await chrome.tabs.sendMessage(tab.id, { type: 'GET_SELECTION' }); if (r) { await chrome.storage.session.set({ articleTabs: { [tab.id]: true } }); await chrome.tabs.sendMessage(tab.id, { type: 'ARTICLE_MODE', on: true }); } } catch {} }
+  for (const tab of tabs) { try { const r = await chrome.tabs.sendMessage(tab.id, { type: 'GET_SELECTION' }); if (r) return tab.id; } catch {} }
+  return null;
 });
+log('test tab id found:', testTabId !== null);
+
+// re-injection (what happens on extension update): the new copy must replace the old one
+await sw.evaluate((tabId) => chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] }), testTabId);
+await page.waitForTimeout(200);
+log('hosts after re-inject:', await page.evaluate(() => document.querySelectorAll('wordkeep-bubble').length));
+await selectWord('#p1', 'origin');
+await triggerBtn.waitFor({ state: 'visible', timeout: 3000 });
+log('trigger works after re-inject:', await triggerBtn.isVisible());
+await page.keyboard.press('Escape');
+
+// article mode through the real handler (as the side panel switch does): card opens without the trigger
+const probe2 = await ctx.newPage();
+await probe2.goto(`chrome-extension://${extId}/panel/panel.html`);
+log('SET_ARTICLE_MODE ->', JSON.stringify(await probe2.evaluate((tabId) => chrome.runtime.sendMessage({ type: 'SET_ARTICLE_MODE', tabId, on: true }), testTabId)));
+await probe2.close();
+await page.bringToFront();
 await page.waitForTimeout(300);
+log('article-mode toast:', await page.locator('wordkeep-bubble .toast').innerText().catch(() => '(none)'));
 await selectWord('#p2', 'ubiquitous');
 await bubble.waitFor({ state: 'visible', timeout: 3000 });
 await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
 log('article mode instant card:', await page.locator('wordkeep-bubble .tr').innerText());
 await page.screenshot({ path: OUT + '3b-article-mode.png' });
 await page.keyboard.press('Escape');
-await sw.evaluate(async () => {
-  const tabs = await chrome.tabs.query({});
+await sw.evaluate(async (tabId) => {
   await chrome.storage.session.set({ articleTabs: {} });
-  for (const tab of tabs) { try { await chrome.tabs.sendMessage(tab.id, { type: 'ARTICLE_MODE', on: false }); } catch {} }
-});
+  try { await chrome.tabs.sendMessage(tabId, { type: 'ARTICLE_MODE', on: false }); } catch {}
+}, testTabId);
 
 // bottom edge flip
 await page.evaluate(() => document.querySelector('#p3').scrollIntoView({ block: 'end' }));

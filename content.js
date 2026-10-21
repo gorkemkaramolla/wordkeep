@@ -3,9 +3,20 @@
 // opens the translation card. In article mode (per page) or with the global
 // "translate instantly" setting, the card opens immediately.
 (() => {
-  if (window.__wordkeepInjected) return;
-  window.__wordkeepInjected = true;
   if (!/^https?:|^file:/.test(location.protocol)) return;
+  // A previous copy may be running (extension reloaded, or re-injected): hand over cleanly.
+  try { window.__wordkeep?.teardown?.(); } catch { /* ignore */ }
+  document.querySelectorAll('wordkeep-bubble').forEach((el) => el.remove());
+  const life = new AbortController();
+  const signal = life.signal;
+  window.__wordkeep = { teardown() { life.abort(); document.querySelectorAll('wordkeep-bubble').forEach((el) => el.remove()); } };
+  // An orphaned copy from before an extension reload has no teardown hook and may still
+  // try to mount its own UI later; keep removing anything that is not ours.
+  const sweeper = new MutationObserver(() => {
+    document.querySelectorAll('wordkeep-bubble').forEach((el) => { if (el !== host) el.remove(); });
+  });
+  sweeper.observe(document.documentElement, { childList: true });
+  signal.addEventListener('abort', () => sweeper.disconnect());
 
   const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String)) || key;
   const send = (msg) =>
@@ -26,12 +37,14 @@
     if (r.ok) settings = { ...settings, ...r.data };
   });
   try {
-    chrome.storage.onChanged.addListener((changes, area) => {
+    const onStorage = (changes, area) => {
       if (area === 'local' && changes.wk_settings) {
         settings = { ...settings, ...(changes.wk_settings.newValue || {}) };
         if (!settings.bubbleEnabled) hideAll();
       }
-    });
+    };
+    chrome.storage.onChanged.addListener(onStorage);
+    signal.addEventListener('abort', () => { try { chrome.storage.onChanged.removeListener(onStorage); } catch { /* orphaned */ } });
   } catch {
     /* extension reloaded; this frame's script is orphaned */
   }
@@ -438,28 +451,28 @@
   document.addEventListener('mousedown', (e) => {
     if (host && e.composedPath().includes(host)) return;
     if (current) hideAll();
-  }, true);
+  }, { capture: true, signal });
 
   document.addEventListener('mouseup', (e) => {
     if (e.button !== 0) return;
     if (host && e.composedPath().includes(host)) return;
     if (isEditable(e.target)) return;
     setTimeout(maybeShow, 0);
-  }, true);
+  }, { capture: true, signal });
 
   document.addEventListener('keyup', (e) => {
     if (e.key === 'Shift' && !isEditable(document.activeElement)) setTimeout(maybeShow, 0);
-  }, true);
+  }, { capture: true, signal });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && current) hideAll();
-  }, true);
+  }, { capture: true, signal });
 
   document.addEventListener('selectionchange', () => {
     if (!current) return;
     const sel = window.getSelection();
     if (!sel || sel.isCollapsed) hideAll();
-  });
+  }, { signal });
 
   let raf = 0;
   const onViewportChange = () => {
@@ -467,13 +480,13 @@
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(reposition);
   };
-  window.addEventListener('scroll', onViewportChange, { capture: true, passive: true });
-  window.addEventListener('resize', onViewportChange);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hideAll(); });
+  window.addEventListener('scroll', onViewportChange, { capture: true, passive: true, signal });
+  window.addEventListener('resize', onViewportChange, { signal });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideAll(); }, { signal });
 
   /* ---------- messages from the service worker ---------- */
 
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  const onRuntimeMessage = (msg, _sender, sendResponse) => {
     if (msg?.type === 'GET_SELECTION') {
       const s = readSelection();
       sendResponse(s ? { text: s.text, context: s.context, ...pageMeta() } : { text: '', context: '' });
@@ -491,7 +504,9 @@
       return false;
     }
     return false;
-  });
+  };
+  chrome.runtime.onMessage.addListener(onRuntimeMessage);
+  signal.addEventListener('abort', () => { try { chrome.runtime.onMessage.removeListener(onRuntimeMessage); } catch { /* orphaned */ } });
 
   function toast(label, entry, off = false) {
     ensureUI();

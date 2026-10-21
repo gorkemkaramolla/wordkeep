@@ -18,6 +18,7 @@
     "sidePanel"
   ],
   "host_permissions": [
+    "<all_urls>",
     "https://translate.googleapis.com/*",
     "https://api.mymemory.translated.net/*"
   ],

@@ -6,8 +6,30 @@ import { clean } from './shared/util.js';
 
 const MENU_ID = 'wk-save';
 
+/** Put content.js into tabs that were open before install/update (their old copy is orphaned). */
+async function injectIntoOpenTabs() {
+  const tabs = await chrome.tabs.query({});
+  await Promise.all(tabs.map((tab) =>
+    tab.id ? chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, files: ['content.js'] }).catch(() => {}) : null));
+}
+
+/** Send to a tab; if nothing answers, inject the content script and try once more. */
+async function sendToTab(tabId, message) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, message);
+  } catch {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] });
+      return await chrome.tabs.sendMessage(tabId, message);
+    } catch {
+      return null;
+    }
+  }
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   await store.migrate();
+  injectIntoOpenTabs();
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#007aff' });
   chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
@@ -32,7 +54,7 @@ async function setArticleMode(tabId, on) {
   if (on) tabs[tabId] = true; else delete tabs[tabId];
   await chrome.storage.session.set({ articleTabs: tabs });
   chrome.action.setBadgeText({ tabId, text: on ? '●' : '' }).catch?.(() => {});
-  chrome.tabs.sendMessage(tabId, { type: 'ARTICLE_MODE', on }).catch(() => {});
+  await sendToTab(tabId, { type: 'ARTICLE_MODE', on });
   return on;
 }
 
