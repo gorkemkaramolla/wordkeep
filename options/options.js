@@ -329,6 +329,7 @@ sMax.addEventListener('change', () => {
 });
 $('btn-shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
 $('version').textContent = chrome.runtime.getManifest().version;
+$('version-about').textContent = chrome.runtime.getManifest().version;
 
 /* ---------- misc ---------- */
 let toastTimer;

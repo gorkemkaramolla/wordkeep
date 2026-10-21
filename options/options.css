@@ -123,6 +123,6 @@
   .brand { padding: 0; margin-right: 4px; }
   .nav { flex-direction: row; }
   .nav-item { white-space: nowrap; padding: 6px 10px; }
-  .side-foot { margin-top: 0; margin-left: auto; white-space: nowrap; }
+  .side-foot { display: none; }
   .main { padding: 16px; }
 }
