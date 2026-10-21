@@ -41,14 +41,17 @@ manager to back up or move between browsers. The export format is versioned
 ## Layout
 
 ```
-manifest.json          MV3 manifest
-background.js          service worker: message router, context menu, shortcut
-content.js             selection trigger + translation card (Shadow DOM), toast
-shared/                storage, translate (provider chain), i18n, util, design tokens
-panel/                 side panel (opens from the toolbar icon)
-options/               manager + settings page
-_locales/{en,tr}       UI strings
-icons/                 PNG icons + generator script
+extension/             what you load unpacked / zip for the Web Store
+  manifest.json        MV3 manifest
+  background.js        service worker: message router, context menu, shortcut
+  content.js           selection trigger + translation card (Shadow DOM), toast
+  shared/              storage, translate (provider chain), i18n, util, design tokens
+  panel/               side panel (opens from the toolbar icon)
+  options/             manager + settings page
+  _locales/{en,tr}     UI strings
+  icons/               PNG icons
+scripts/make-icons.mjs icon generator
+test/e2e.mjs           Playwright smoke test
 ```
 
 ## Test
@@ -64,5 +67,5 @@ Screenshots land in `test/screenshots/`.
 ## Regenerate icons
 
 ```
-node icons/make-icons.mjs
+pnpm icons
 ```

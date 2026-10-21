@@ -9,7 +9,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const EXT = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
+const EXT = new URL('../extension', import.meta.url).pathname;
 const SHOTS = new URL('./screenshots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 const OUT = SHOTS + (process.env.UI_LANG ? process.env.UI_LANG + '-' : '');

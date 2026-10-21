@@ -1,11 +1,11 @@
-// Zero-dependency icon generator. Run once: node icons/make-icons.mjs
+// Zero-dependency icon generator. Run: pnpm icons (writes extension/icons/*.png)
 // Draws a rounded blue-to-indigo tile with a white bookmark-like "W" mark.
 import { deflateSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'icons');
 
 const crcTable = new Uint32Array(256).map((_, n) => {
   let c = n;
