@@ -68,23 +68,16 @@
           <button class="btn danger" id="bulk-delete"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg><span data-i18n="delete"></span></button>
         </div>
 
-        <div class="card table-wrap">
-          <table class="table" id="table">
-            <thead>
-              <tr>
-                <th class="col-check"><input type="checkbox" class="checkbox" id="check-all" data-i18n-aria="selectAll"></th>
-                <th data-i18n="colText"></th>
-                <th data-i18n="colTranslation"></th>
-                <th data-i18n="colNote"></th>
-                <th data-i18n="colTags"></th>
-                <th data-i18n="colSource"></th>
-                <th data-i18n="colDate"></th>
-                <th data-i18n="colStatus"></th>
-                <th class="col-actions"></th>
-              </tr>
-            </thead>
-            <tbody id="rows"></tbody>
-          </table>
+        <div class="card list-wrap">
+          <div class="row head" id="head">
+            <div class="c-check"><input type="checkbox" class="checkbox" id="check-all" data-i18n-aria="selectAll"></div>
+            <div class="c-text" data-i18n="colText"></div>
+            <div class="c-tr" data-i18n="colTranslation"></div>
+            <div class="c-notes"><span data-i18n="colNote"></span> · <span data-i18n="colTags"></span></div>
+            <div class="c-meta" data-i18n="colSource"></div>
+            <div class="c-actions"></div>
+          </div>
+          <div id="rows" role="list"></div>
           <div class="empty" id="empty" hidden>
             <div class="art"><svg viewBox="0 0 24 24"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg></div>
             <h3 data-i18n="emptyTitle"></h3>

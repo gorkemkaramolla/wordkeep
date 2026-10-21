@@ -93,7 +93,7 @@ function render() {
   els.navCount.textContent = all.length || '';
   els.empty.hidden = all.length > 0;
   els.noResults.hidden = !(all.length > 0 && items.length === 0);
-  $('table').hidden = items.length === 0;
+  $('head').hidden = items.length === 0;
   els.foot.textContent = all.length ? t('entriesCount', items.length === all.length ? all.length : `${items.length} / ${all.length}`) : '';
 
   for (const id of selected) if (!all.some((e) => e.id === id)) selected.delete(id);
@@ -109,10 +109,10 @@ function render() {
   els.rows.replaceChildren(frag);
 }
 
-function td(cls, ...children) {
-  const c = document.createElement('td');
-  if (cls) c.className = cls;
-  c.append(...children);
+function cell(cls, ...children) {
+  const c = document.createElement('div');
+  c.className = cls;
+  c.append(...children.filter((x) => x != null));
   return c;
 }
 function iconBtn(icon, label, cls = '') {
@@ -125,17 +125,19 @@ function iconBtn(icon, label, cls = '') {
 function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } }
 
 function viewRow(e) {
-  const tr = document.createElement('tr');
-  tr.dataset.id = e.id;
-  if (selected.has(e.id)) tr.classList.add('selected');
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.dataset.id = e.id;
+  row.setAttribute('role', 'listitem');
+  if (selected.has(e.id)) row.classList.add('selected');
 
   const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'checkbox'; cb.checked = selected.has(e.id);
   cb.addEventListener('change', () => { cb.checked ? selected.add(e.id) : selected.delete(e.id); render(); });
 
-  const textCell = td('cell-text');
+  // text + context
   const textBody = document.createElement('span'); textBody.className = 'body'; textBody.textContent = e.text;
-  textCell.append(textBody);
-  if (e.seenCount > 1) { const s = document.createElement('span'); s.className = 'seen'; s.textContent = `${e.seenCount}×`; textCell.append(s); }
+  const textCell = cell('c-text', textBody);
+  if (e.seenCount > 1) { const s = document.createElement('span'); s.className = 'seen'; s.textContent = `${e.seenCount}×`; textBody.append(s); }
   if (e.context && e.context !== e.text) {
     const ctx = document.createElement('span'); ctx.className = 'ctx'; ctx.title = e.context;
     const i = e.context.indexOf(e.text);
@@ -146,30 +148,38 @@ function viewRow(e) {
     textCell.append(ctx);
   }
 
-  const trCell = td('cell-tr');
-  if (e.translation) { const trBody = document.createElement('span'); trBody.className = 'body'; trBody.textContent = e.translation; trCell.append(trBody); }
-  const noteCell = td('cell-note', e.note);
-  const tagsCell = td('cell-tags');
-  for (const tag of e.tags) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = tag; tagsCell.append(s); }
+  // translation
+  const trCell = cell('c-tr');
+  if (e.translation) { const b = document.createElement('span'); b.className = 'body'; b.textContent = e.translation; trCell.append(b); }
 
-  const srcCell = td('cell-src');
+  // note + tags
+  const notesCell = cell('c-notes');
+  if (e.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = e.note; notesCell.append(n); }
+  if (e.tags.length) {
+    const tags = document.createElement('div'); tags.className = 'tags';
+    for (const tag of e.tags) { const t1 = document.createElement('span'); t1.className = 'tag'; t1.textContent = tag; tags.append(t1); }
+    notesCell.append(tags);
+  }
+
+  // source · date · status
+  const metaCell = cell('c-meta');
   if (e.sourceUrl) {
     const a = document.createElement('a'); a.href = e.sourceUrl; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = e.sourceTitle || hostOf(e.sourceUrl) || e.sourceUrl; a.title = e.sourceUrl;
     const host = document.createElement('span'); host.className = 'host'; host.textContent = hostOf(e.sourceUrl);
-    srcCell.append(a, host);
+    metaCell.append(a, host);
   }
-
-  const dateCell = td('cell-date', formatDate(e.createdAt, locale));
-
+  const date = document.createElement('span'); date.className = 'date'; date.textContent = formatDate(e.createdAt, locale);
   const statusBtn = document.createElement('button');
   statusBtn.className = 'status-btn';
   const badge = document.createElement('span'); badge.className = `badge ${e.status}`; badge.textContent = t(e.status === 'known' ? 'statusKnown' : 'statusLearning');
   statusBtn.append(badge);
   statusBtn.title = e.status === 'known' ? t('markLearning') : t('markKnown');
   statusBtn.addEventListener('click', () => store.update(e.id, { status: e.status === 'known' ? 'learning' : 'known' }));
+  metaCell.append(date, statusBtn);
 
-  const actions = document.createElement('div'); actions.className = 'row-actions';
+  // actions
+  const actions = cell('c-actions');
   const re = iconBtn('translate', t('retranslate'));
   re.addEventListener('click', async () => {
     re.disabled = true;
@@ -185,21 +195,21 @@ function viewRow(e) {
 
   const long = e.text.length > 140 || e.translation.length > 140;
   if (long) {
-    tr.classList.add('clamp');
-    const toggle = (ev) => { if (ev.target.closest('a, button, input')) return; tr.classList.toggle('clamp'); };
+    row.classList.add('clamp');
+    const toggle = (ev) => { if (ev.target.closest('a, button, input')) return; row.classList.toggle('clamp'); };
     textCell.addEventListener('click', toggle);
     trCell.addEventListener('click', toggle);
     textCell.classList.add('expandable');
     trCell.classList.add('expandable');
   }
-  tr.append(td('col-check', cb), textCell, trCell, noteCell, tagsCell, srcCell, dateCell, td('', statusBtn), td('col-actions', actions));
-  return tr;
+  row.append(cell('c-check', cb), textCell, trCell, notesCell, metaCell, actions);
+  return row;
 }
 
 function editRow(e) {
-  const tr = document.createElement('tr');
-  tr.className = 'editing';
-  tr.dataset.id = e.id;
+  const row = document.createElement('div');
+  row.className = 'row editing';
+  row.dataset.id = e.id;
 
   const text = field('textarea', e.text);
   const translation = field('textarea', e.translation);
@@ -219,17 +229,14 @@ function editRow(e) {
       if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey || f.tagName === 'INPUT')) { ev.preventDefault(); save(); }
     });
   }
-
-  const actions = document.createElement('div'); actions.className = 'edit-actions';
   const ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = t('done'); ok.addEventListener('click', save);
-  const no = document.createElement('button'); no.className = 'btn ghost'; no.textContent = t('cancel'); no.addEventListener('click', cancel);
-  actions.append(no, ok);
+  const no = document.createElement('button'); no.className = 'btn'; no.textContent = t('cancel'); no.addEventListener('click', cancel);
 
-  const srcCell = td('cell-src', e.sourceTitle ? truncate(e.sourceTitle, 40) : '');
-  const actionsCell = td('', actions); actionsCell.colSpan = 3;
-  tr.append(td('col-check'), td('', text), td('', translation), td('', note), td('', tags), srcCell, actionsCell);
+  const meta = cell('c-meta');
+  if (e.sourceTitle) { const sp = document.createElement('span'); sp.textContent = truncate(e.sourceTitle, 40); meta.append(sp); }
+  row.append(cell('c-check'), cell('c-text', text), cell('c-tr', translation), cell('c-notes', note, tags), meta, cell('c-actions', ok, no));
   setTimeout(() => text.focus(), 0);
-  return tr;
+  return row;
 }
 function field(tag, value, placeholder = '') {
   const f = document.createElement(tag);
