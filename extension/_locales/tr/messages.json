@@ -313,5 +313,210 @@
   },
   "settingsAdaptiveHint": {
     "message": "Kart sayfanın arka planını, vurgu rengini ve yazı tipini alır; okuduğun şeyin bir parçası gibi durur."
+  },
+  "practiceTitle": {
+    "message": "Pratik"
+  },
+  "exitPractice": {
+    "message": "Pratiği bitir"
+  },
+  "continue": {
+    "message": "Devam"
+  },
+  "check": {
+    "message": "Kontrol et"
+  },
+  "fbCorrect1": {
+    "message": "Doğru!"
+  },
+  "fbCorrect2": {
+    "message": "Harika!"
+  },
+  "fbCorrect3": {
+    "message": "Süper!"
+  },
+  "fbWrong": {
+    "message": "Doğru cevap:"
+  },
+  "fbAccent": {
+    "message": "Aksanlara dikkat"
+  },
+  "fbAlmost": {
+    "message": "Neredeyse! Yazımına dikkat"
+  },
+  "fbWithHint": {
+    "message": "Doğru, ipucuyla"
+  },
+  "fbKeepGoing": {
+    "message": "Yakında tekrar gelecek"
+  },
+  "fbMatchMissed": {
+    "message": "Bunlar tekrar gelecek:"
+  },
+  "speak": {
+    "message": "Dinle"
+  },
+  "speakSlow": {
+    "message": "Yavaş dinle"
+  },
+  "exNewWord": {
+    "message": "Yeni kelime"
+  },
+  "exNewSentence": {
+    "message": "Yeni cümle"
+  },
+  "exChooseMeaning": {
+    "message": "Bu ne anlama geliyor?"
+  },
+  "exChooseTranslation": {
+    "message": "Doğru çeviriyi seç"
+  },
+  "exChooseWord": {
+    "message": "Hangi kelime bu anlama geliyor?"
+  },
+  "exFromDefinition": {
+    "message": "Bu tanım hangi kelimeye ait?"
+  },
+  "exListenChoose": {
+    "message": "Dinle ve anlamını seç"
+  },
+  "exFillBlank": {
+    "message": "Boşluğu doldur"
+  },
+  "exTypeWord": {
+    "message": "Bu anlama gelen kelimeyi yaz"
+  },
+  "exListenType": {
+    "message": "Duyduğunu yaz"
+  },
+  "exBuildSentence": {
+    "message": "Orijinal cümleyi oluştur"
+  },
+  "exFlash": {
+    "message": "Bunun anlamını hatırlıyor musun?"
+  },
+  "exMatch": {
+    "message": "Eşleştir"
+  },
+  "fromYourReading": {
+    "message": "Okuduğun metinden"
+  },
+  "dictionaryExample": {
+    "message": "Sözlük örneği"
+  },
+  "cantListen": {
+    "message": "Şu an dinleyemem"
+  },
+  "typePlaceholder": {
+    "message": "Cevabını yaz"
+  },
+  "hint": {
+    "message": "İpucu"
+  },
+  "showAnswer": {
+    "message": "Cevabı göster"
+  },
+  "forgot": {
+    "message": "Hatırlamadım"
+  },
+  "knewIt": {
+    "message": "Biliyordum"
+  },
+  "summaryTitle": {
+    "message": "Oturum tamamlandı"
+  },
+  "summaryReviewed": {
+    "message": "Egzersiz"
+  },
+  "summaryAccuracy": {
+    "message": "Doğruluk"
+  },
+  "summaryNew": {
+    "message": "Yeni kelime"
+  },
+  "summaryTime": {
+    "message": "Süre"
+  },
+  "summaryMistakes": {
+    "message": "Bir daha göz at"
+  },
+  "practiceMore": {
+    "message": "Biraz daha"
+  },
+  "emptyCaughtUpTitle": {
+    "message": "Hepsi tamam"
+  },
+  "emptyCaughtUpNoDue": {
+    "message": "Şu an tekrar edilecek bir şey yok."
+  },
+  "emptyNothingTitle": {
+    "message": "Henüz pratik yapacak bir şey yok"
+  },
+  "emptyNothingHint": {
+    "message": "Okurken birkaç kelime kaydet, sonra öğrenmek için buraya gel."
+  },
+  "extraPractice": {
+    "message": "Ek pratik"
+  },
+  "pos_noun": {
+    "message": "isim"
+  },
+  "pos_verb": {
+    "message": "fiil"
+  },
+  "pos_adjective": {
+    "message": "sıfat"
+  },
+  "pos_adverb": {
+    "message": "zarf"
+  },
+  "pos_pronoun": {
+    "message": "zamir"
+  },
+  "pos_preposition": {
+    "message": "edat"
+  },
+  "pos_conjunction": {
+    "message": "bağlaç"
+  },
+  "pos_interjection": {
+    "message": "ünlem"
+  },
+  "pos_abbreviation": {
+    "message": "kısaltma"
+  },
+  "pos_phrase": {
+    "message": "ifade"
+  },
+  "pos_prefix": {
+    "message": "önek"
+  },
+  "pos_suffix": {
+    "message": "sonek"
+  },
+  "pos_article": {
+    "message": "tanımlık"
+  },
+  "pos_auxiliary_verb": {
+    "message": "yardımcı fiil"
+  },
+  "pos_particle": {
+    "message": "edat"
+  },
+  "streakDays": {
+    "message": "$COUNT$ günlük seri",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyCaughtUpHint": {
+    "message": "Sonraki tekrar $WHEN$.",
+    "placeholders": {
+      "when": {
+        "content": "$1"
+      }
+    }
   }
 }

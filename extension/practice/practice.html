@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="practiceTitle">Practice</title>
+  <link rel="stylesheet" href="../shared/ui.css">
+  <link rel="stylesheet" href="practice.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="bar">
+      <button class="icon-btn" id="btn-exit" data-i18n-title="exitPractice" data-i18n-aria="exitPractice">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progress"><div class="fill" id="progress-fill"></div></div>
+      <div class="streak" id="streak-chip" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5-1.5 5-1.5 7.5 0 1.4 1 2.5 2.3 2.5 1.5 0 2.2-1.2 2.2-2.6 1.9 1.6 3 3.9 3 6.1A6 6 0 0 1 12 21.5 6 6 0 0 1 6 15.5c0-4.6 4-7.3 6-13.5z"/></svg>
+        <span id="streak-count">0</span>
+      </div>
+    </header>
+
+    <main class="stage" id="stage" aria-live="polite"></main>
+
+    <footer class="dock" id="dock">
+      <div class="dock-inner">
+        <div class="feedback" id="feedback" role="status" hidden>
+          <div class="fb-icon" id="fb-icon"></div>
+          <div class="fb-text">
+            <div class="fb-title" id="fb-title"></div>
+            <div class="fb-detail" id="fb-detail"></div>
+          </div>
+        </div>
+        <div class="dock-actions" id="dock-actions"></div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="practice.js"></script>
+</body>
+</html>

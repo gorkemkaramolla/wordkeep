@@ -313,5 +313,210 @@
   },
   "settingsAdaptiveHint": {
     "message": "The card takes the page's background, accent color and font, so it feels like part of what you're reading."
+  },
+  "practiceTitle": {
+    "message": "Practice"
+  },
+  "exitPractice": {
+    "message": "End practice"
+  },
+  "continue": {
+    "message": "Continue"
+  },
+  "check": {
+    "message": "Check"
+  },
+  "fbCorrect1": {
+    "message": "Correct!"
+  },
+  "fbCorrect2": {
+    "message": "Nice!"
+  },
+  "fbCorrect3": {
+    "message": "Great job!"
+  },
+  "fbWrong": {
+    "message": "Correct answer:"
+  },
+  "fbAccent": {
+    "message": "Mind the accents"
+  },
+  "fbAlmost": {
+    "message": "Almost! Watch the spelling"
+  },
+  "fbWithHint": {
+    "message": "Right, with a hint"
+  },
+  "fbKeepGoing": {
+    "message": "It will come back soon"
+  },
+  "fbMatchMissed": {
+    "message": "These ones will come back:"
+  },
+  "speak": {
+    "message": "Listen"
+  },
+  "speakSlow": {
+    "message": "Listen slowly"
+  },
+  "exNewWord": {
+    "message": "New word"
+  },
+  "exNewSentence": {
+    "message": "New sentence"
+  },
+  "exChooseMeaning": {
+    "message": "What does this mean?"
+  },
+  "exChooseTranslation": {
+    "message": "Choose the right translation"
+  },
+  "exChooseWord": {
+    "message": "Which word means this?"
+  },
+  "exFromDefinition": {
+    "message": "Which word matches this definition?"
+  },
+  "exListenChoose": {
+    "message": "Listen and choose the meaning"
+  },
+  "exFillBlank": {
+    "message": "Fill in the blank"
+  },
+  "exTypeWord": {
+    "message": "Type the word for this meaning"
+  },
+  "exListenType": {
+    "message": "Type what you hear"
+  },
+  "exBuildSentence": {
+    "message": "Build the original sentence"
+  },
+  "exFlash": {
+    "message": "Do you remember what this means?"
+  },
+  "exMatch": {
+    "message": "Match the pairs"
+  },
+  "fromYourReading": {
+    "message": "From your reading"
+  },
+  "dictionaryExample": {
+    "message": "Dictionary example"
+  },
+  "cantListen": {
+    "message": "Can't listen now"
+  },
+  "typePlaceholder": {
+    "message": "Type your answer"
+  },
+  "hint": {
+    "message": "Hint"
+  },
+  "showAnswer": {
+    "message": "Show answer"
+  },
+  "forgot": {
+    "message": "Forgot"
+  },
+  "knewIt": {
+    "message": "I knew it"
+  },
+  "summaryTitle": {
+    "message": "Session complete"
+  },
+  "summaryReviewed": {
+    "message": "Exercises"
+  },
+  "summaryAccuracy": {
+    "message": "Accuracy"
+  },
+  "summaryNew": {
+    "message": "New words"
+  },
+  "summaryTime": {
+    "message": "Time"
+  },
+  "summaryMistakes": {
+    "message": "Worth another look"
+  },
+  "practiceMore": {
+    "message": "Practice more"
+  },
+  "emptyCaughtUpTitle": {
+    "message": "All caught up"
+  },
+  "emptyCaughtUpNoDue": {
+    "message": "Nothing is due right now."
+  },
+  "emptyNothingTitle": {
+    "message": "Nothing to practise yet"
+  },
+  "emptyNothingHint": {
+    "message": "Save a few words while you read, then come back here to learn them."
+  },
+  "extraPractice": {
+    "message": "Extra practice"
+  },
+  "pos_noun": {
+    "message": "noun"
+  },
+  "pos_verb": {
+    "message": "verb"
+  },
+  "pos_adjective": {
+    "message": "adjective"
+  },
+  "pos_adverb": {
+    "message": "adverb"
+  },
+  "pos_pronoun": {
+    "message": "pronoun"
+  },
+  "pos_preposition": {
+    "message": "preposition"
+  },
+  "pos_conjunction": {
+    "message": "conjunction"
+  },
+  "pos_interjection": {
+    "message": "interjection"
+  },
+  "pos_abbreviation": {
+    "message": "abbreviation"
+  },
+  "pos_phrase": {
+    "message": "phrase"
+  },
+  "pos_prefix": {
+    "message": "prefix"
+  },
+  "pos_suffix": {
+    "message": "suffix"
+  },
+  "pos_article": {
+    "message": "article"
+  },
+  "pos_auxiliary_verb": {
+    "message": "auxiliary verb"
+  },
+  "pos_particle": {
+    "message": "particle"
+  },
+  "streakDays": {
+    "message": "$COUNT$-day streak",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "emptyCaughtUpHint": {
+    "message": "Next review $WHEN$.",
+    "placeholders": {
+      "when": {
+        "content": "$1"
+      }
+    }
   }
 }
