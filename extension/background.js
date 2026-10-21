@@ -2,9 +2,12 @@
 // Keep it stateless; it is torn down when idle.
 import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
+import { fetchEnrichment } from './shared/enrich.js';
+import { dueItems } from './shared/learn/session.js';
 import { clean } from './shared/util.js';
 
 const MENU_ID = 'wk-save';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Put content.js into tabs that were open before install/update (their old copy is orphaned). */
 async function injectIntoOpenTabs() {
@@ -28,7 +31,11 @@ async function sendToTab(tabId, message) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  await store.migrate();
+  const pending = await store.migrate();
+  await store.enqueueEnrich(pending);
+  processEnrichQueue();
+  chrome.alarms.create('wk-badge', { periodInMinutes: 15 });
+  refreshBadge();
   injectIntoOpenTabs();
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
   chrome.action.setBadgeBackgroundColor({ color: '#007aff' });
@@ -53,7 +60,7 @@ async function setArticleMode(tabId, on) {
   const tabs = await articleTabs();
   if (on) tabs[tabId] = true; else delete tabs[tabId];
   await chrome.storage.session.set({ articleTabs: tabs });
-  chrome.action.setBadgeText({ tabId, text: on ? '●' : '' }).catch?.(() => {});
+  await refreshBadge();
   await sendToTab(tabId, { type: 'ARTICLE_MODE', on });
   return on;
 }
@@ -61,7 +68,76 @@ async function setArticleMode(tabId, on) {
 chrome.tabs.onRemoved.addListener(async (tabId) => {
   const tabs = await articleTabs();
   if (tabs[tabId]) { delete tabs[tabId]; await chrome.storage.session.set({ articleTabs: tabs }); }
+  const touched = (await chrome.storage.session.get('badgeTabs')).badgeTabs || {};
+  if (touched[tabId]) { delete touched[tabId]; await chrome.storage.session.set({ badgeTabs: touched }); }
 });
+
+/* ---------- toolbar badge: words due for practice ---------- */
+
+// A tab-specific badge cannot be cleared back to the global one, so tabs that ever showed
+// the article-mode dot are remembered and kept in sync with the due count.
+async function refreshBadge() {
+  const n = dueItems(await store.getAll(), Date.now()).length;
+  const text = n ? (n > 99 ? '99+' : String(n)) : '';
+  await chrome.action.setBadgeText({ text });
+  const article = await articleTabs();
+  const touched = (await chrome.storage.session.get('badgeTabs')).badgeTabs || {};
+  for (const id of Object.keys(article)) touched[id] = true;
+  await chrome.storage.session.set({ badgeTabs: touched });
+  await Promise.all(Object.keys(touched).map((id) =>
+    chrome.action.setBadgeText({ tabId: Number(id), text: article[id] ? '●' : text }).catch(() => {})));
+}
+
+let badgeTimer = null;
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[store.KEYS.entries]) return;
+  clearTimeout(badgeTimer);
+  badgeTimer = setTimeout(refreshBadge, 400);
+});
+
+chrome.runtime.onStartup.addListener(() => {
+  chrome.alarms.create('wk-badge', { periodInMinutes: 15 });
+  refreshBadge();
+  processEnrichQueue();
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'wk-badge') refreshBadge();
+  if (alarm.name === 'wk-enrich') processEnrichQueue();
+});
+
+/* ---------- enrichment queue ---------- */
+
+let enriching = false;
+async function processEnrichQueue() {
+  if (enriching) return;
+  enriching = true;
+  try {
+    const { targetLang } = await store.getSettings();
+    for (let guard = 0; guard < 1000; guard++) {
+      const id = await store.peekEnrich();
+      if (!id) break;
+      const entry = (await store.getAll()).find((e) => e.id === id);
+      if (!entry || entry.info || entry.type !== 'word') { await store.dropEnrich(id); continue; }
+      try {
+        const res = await fetchEnrichment(entry.text, { to: entry.dstLang || targetLang, signal: AbortSignal.timeout(8000) });
+        const patch = { info: res.info };
+        if (res.detectedLang) patch.srcLang = res.detectedLang;
+        if (!entry.translation && res.translation) patch.translation = res.translation;
+        await store.update(id, patch, { touch: false });
+        await store.dropEnrich(id);
+      } catch (e) {
+        if (e.status && e.status !== 429 && e.status < 500) { await store.dropEnrich(id); continue; }
+        // offline or rate limited: try again later, without hammering the endpoint
+        chrome.alarms.create('wk-enrich', { delayInMinutes: e.status === 429 ? 10 : 2 });
+        break;
+      }
+      await sleep(1200);
+    }
+  } finally {
+    enriching = false;
+  }
+}
 
 const handlers = {
   async GET_SETTINGS(_msg, sender) {
@@ -120,7 +196,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
 /* ---------- save pipeline ---------- */
 
-async function saveText({ text, translation, context, sourceUrl, sourceTitle }, tab) {
+async function saveText({ text, translation, context, sourceUrl, sourceTitle, srcLang, dstLang }, tab) {
   const t = clean(text);
   if (!t) throw new Error('Empty selection');
   const settings = await store.getSettings();
@@ -129,18 +205,31 @@ async function saveText({ text, translation, context, sourceUrl, sourceTitle }, 
   let tr = clean(translation);
   if (!tr) {
     try {
-      tr = (await translate(t, { to: settings.targetLang, secondary: settings.secondaryLang })).translation;
+      const r = await translate(t, { to: settings.targetLang, secondary: settings.secondaryLang });
+      tr = r.translation;
+      srcLang = srcLang || r.detectedLang;
+      dstLang = dstLang || r.to;
     } catch {
       tr = ''; // never lose the word because the network is down
     }
   }
-  return store.upsert({
+  const result = await store.upsert({
     text: t,
     translation: tr,
     context,
+    srcLang,
+    dstLang,
     sourceUrl: sourceUrl || tab?.url || '',
     sourceTitle: sourceTitle || tab?.title || '',
   });
+  if (!result.deduped && result.entry.type === 'word') {
+    await store.enqueueEnrich([result.entry.id]);
+    processEnrichQueue();
+  } else if (result.deduped && result.entry.srs) {
+    // looked it up again while reading: it was not as known as the schedule thought
+    result.entry = (await store.markDueNow(result.entry.id)) || result.entry;
+  }
+  return result;
 }
 
 /* ---------- context menu & command (SW -> content) ---------- */

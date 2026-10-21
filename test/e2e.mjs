@@ -272,6 +272,17 @@ await sw.evaluate(async () => {
 });
 await page.waitForTimeout(400);
 await page.screenshot({ path: OUT + '5b-toast.png' });
+// background enrichment fills part of speech, base form, definitions for saved words
+{
+  let info = null;
+  for (let i = 0; i < 20 && !info; i++) {
+    await page.waitForTimeout(500);
+    info = await sw.evaluate(() => chrome.storage.local.get('wk_entries').then((r) => (r.wk_entries || []).find((e) => e.text === 'granular')?.info || null));
+  }
+  log('enrichment:', JSON.stringify(info && { pos: info.pos, lemma: info.lemma, senses: info.senses.length, defs: info.definitions.length, examples: info.examples.length }));
+  const lang = await sw.evaluate(() => chrome.storage.local.get('wk_entries').then((r) => (r.wk_entries || []).map((e) => `${e.srcLang}>${e.dstLang}`)));
+  log('languages stored:', JSON.stringify(lang));
+}
 const entries = await sw.evaluate(() => chrome.storage.local.get('wk_entries').then((r) => r.wk_entries));
 log('entries:', JSON.stringify(entries.map((e) => ({ text: e.text, tr: e.translation, type: e.type, seen: e.seenCount, ctx: e.context.slice(0, 60), src: e.sourceTitle }))));
 

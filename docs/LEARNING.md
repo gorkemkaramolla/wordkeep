@@ -9,7 +9,7 @@ exercised and graded.
 ```
 read ─► select ─► save ─► enrich ─► practice (daily, 5–10 min) ─► know
               ▲                                   │
-              └──── looked it up again = lapse ◄──┘
+              └─── looked it up again = due now ◄─┘
 ```
 
 1. **Capture** happens while reading. The sentence around the word is kept: it is the
@@ -19,8 +19,9 @@ read ─► select ─► save ─► enrich ─► practice (daily, 5–10 min)
    sentences, synonyms. This is what makes varied exercises possible.
 3. **Practice** is a short daily session of auto-graded exercises. No self-rating
    buttons: people are poor judges of their own recall and the buttons are friction.
-4. **Re-encounter**: saving a word that is already in the list means it was forgotten.
-   That is treated as a failed review and the word comes back sooner.
+4. **Re-encounter**: saving a word that is already in the list means it was not as well
+   known as the schedule assumed. It is moved to the front of the next session, where a
+   real answer decides whether it was a lapse.
 
 ## Principles
 

@@ -295,6 +295,8 @@
       if (mySeq !== seq) return;
       if (r.ok) {
         current.translation = r.data.translation;
+        current.srcLang = r.data.detectedLang || '';
+        current.dstLang = r.data.to || '';
         setTranslation(r.data.translation);
         const from = (r.data.detectedLang || '').toUpperCase(), to = (r.data.to || '').toUpperCase();
         langEl.textContent = from && to ? `${from} → ${to}` : to;
@@ -439,7 +441,7 @@
     if (!current || saveBtn.disabled) return;
     const snapshot = current;
     setSaveState('busy');
-    const r = await send({ type: 'SAVE', text: snapshot.text, translation: snapshot.translation, context: snapshot.context, ...pageMeta() });
+    const r = await send({ type: 'SAVE', text: snapshot.text, translation: snapshot.translation, context: snapshot.context, srcLang: snapshot.srcLang, dstLang: snapshot.dstLang, ...pageMeta() });
     if (current !== snapshot) return;
     if (!r.ok) {
       setSaveState('idle');
