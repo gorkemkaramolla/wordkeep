@@ -381,8 +381,10 @@
     if (f.side === 'above' || f.side === 'below') cands = [...vert(f.side), ...vert(f.side === 'above' ? 'below' : 'above')];
     else cands = [...horiz(f.side), ...horiz(f.side === 'left' ? 'right' : 'left'), [f.x - size / 2, f.top - size - gap, '50%', '100%'], [f.x - size / 2, f.bottom + gap, '50%', '0%']];
     const onScreen = ([l, tp]) => l >= PAD && tp >= PAD && l + size <= window.innerWidth - PAD && tp + size <= window.innerHeight - PAD;
-    let pick = cands.find((c) => onScreen(c) && !rectBlocked(c[0], c[1], size, size))
-      || cands.find(onScreen) || cands[0];
+    // never sit on the selected text itself (a multi-line selection with a short last line)
+    const onSelection = ([l, tp]) => (current.rects || []).some((r) => l < r.right - 2 && l + size > r.left + 2 && tp < r.bottom - 2 && tp + size > r.top + 2);
+    let pick = cands.find((c) => onScreen(c) && !onSelection(c) && !rectBlocked(c[0], c[1], size, size))
+      || cands.find((c) => onScreen(c) && !onSelection(c)) || cands.find(onScreen) || cands[0];
     let [left, top, originX, originY] = pick;
     left = Math.max(PAD, Math.min(left, window.innerWidth - size - PAD));
     top = Math.max(PAD, Math.min(top, window.innerHeight - size - PAD));
@@ -629,7 +631,7 @@
     if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
     const anchorNode = range.commonAncestorContainer;
     const anchorEl = anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement;
-    return { text, rect, endRect, focus, theme, anchorEl, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+    return { text, rect, rects, endRect, focus, theme, anchorEl, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
   }
 
   /**
@@ -716,7 +718,7 @@
     if (!s || s.text.length > settings.maxChars) { hideAll(); return; }
     if (current && current.text === s.text) {
       // same selection: just follow it
-      Object.assign(current, { rect: s.rect, endRect: s.endRect, focus: s.focus });
+      Object.assign(current, { rect: s.rect, rects: s.rects, endRect: s.endRect, focus: s.focus });
       cardOpen ? placeCard() : placeTrigger();
       return;
     }
@@ -729,7 +731,7 @@
     if (!current) return;
     const s = readSelection();
     if (!s || s.text !== current.text) { hideAll(); return; }
-    Object.assign(current, { rect: s.rect, endRect: s.endRect, focus: s.focus });
+    Object.assign(current, { rect: s.rect, rects: s.rects, endRect: s.endRect, focus: s.focus });
     cardOpen ? placeCard() : placeTrigger();
   }
 
