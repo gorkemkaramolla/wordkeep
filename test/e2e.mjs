@@ -20,6 +20,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="theme
 <body><h1>Service workers</h1>
 <p id="p1">A service worker is an event-driven worker registered against an origin and a path. It takes the form of a JavaScript file that can control the web page it is associated with, intercepting and modifying navigation and resource requests, and caching resources in a very granular fashion.</p>
 <p id="p2">Service workers are ubiquitous in modern progressive web apps. They run in a separate thread and are therefore non-blocking.</p>
+<div class="callout" style="display:flex;gap:10px;border:1px solid #cc9;border-radius:10px;padding:12px;margin:4px 0 12px"><div style="width:16px;height:79px;background:#cc9;flex:none"></div><div><span>Rate limits without billing: a callout that follows the paragraph, like the docs site.</span></div></div>
 <div id="darkbox" style="background:#0f172a;color:#e2e8f0;padding:24px;border-radius:12px;font-family:Georgia,serif"><p id="p4">Inside this dark panel the card should turn dark and borrow the page's violet accent and serif font.</p><a href="#">a violet link</a></div>
 <p id="ar" dir="rtl" lang="ar" style="font-size:18px">هذه جملة عربية للاختبار تُكتب من اليمين إلى اليسار.</p>
 <textarea id="ta" rows="3" cols="60">Selecting text inside this textarea must not show the bubble.</textarea>

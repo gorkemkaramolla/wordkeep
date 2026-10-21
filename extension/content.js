@@ -617,9 +617,11 @@
     if (isEditable(range.commonAncestorContainer)) return null;
     let rect = range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
-    // Only real line boxes: a triple-click or a drag past the text adds zero-width boxes
-    // at the start of the next block, which must not pull the UI away from the text.
-    const rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
+    // Line boxes of the selected *text* only. Range.getClientRects() also returns boxes of
+    // elements that are fully inside the range (icons, wrappers), and a triple-click extends
+    // the range to the next block, which must not pull the UI away from the words.
+    let rects = textLineRects(range);
+    if (!rects.length) rects = [...range.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
     if (rects.length) {
       const l = Math.min(...rects.map((r) => r.left)), t2 = Math.min(...rects.map((r) => r.top));
       const rr = Math.max(...rects.map((r) => r.right)), b = Math.max(...rects.map((r) => r.bottom));
@@ -632,6 +634,26 @@
     const anchorNode = range.commonAncestorContainer;
     const anchorEl = anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement;
     return { text, rect, rects, endRect, focus, theme, anchorEl, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+  }
+
+  /** Client rects of the selected characters, text nodes only (no element boxes). */
+  function textLineRects(range) {
+    const out = [];
+    const root = range.commonAncestorContainer;
+    const visit = (node) => {
+      if (!node.textContent.trim() || !range.intersectsNode(node)) return;
+      const r = document.createRange();
+      r.selectNodeContents(node);
+      if (node === range.startContainer) r.setStart(node, range.startOffset);
+      if (node === range.endContainer) r.setEnd(node, range.endOffset);
+      if (r.collapsed || !r.toString().trim()) return;
+      for (const k of r.getClientRects()) if (k.width > 0.5 && k.height > 0.5) out.push(k);
+    };
+    if (root.nodeType === 3) { visit(root); return out; }
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n, budget = 3000;
+    while ((n = walker.nextNode()) && budget-- > 0) visit(n);
+    return out;
   }
 
   /**
