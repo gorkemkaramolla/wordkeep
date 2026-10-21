@@ -133,7 +133,8 @@ function viewRow(e) {
   cb.addEventListener('change', () => { cb.checked ? selected.add(e.id) : selected.delete(e.id); render(); });
 
   const textCell = td('cell-text');
-  textCell.append(document.createTextNode(e.text));
+  const textBody = document.createElement('span'); textBody.className = 'body'; textBody.textContent = e.text;
+  textCell.append(textBody);
   if (e.seenCount > 1) { const s = document.createElement('span'); s.className = 'seen'; s.textContent = `${e.seenCount}×`; textCell.append(s); }
   if (e.context && e.context !== e.text) {
     const ctx = document.createElement('span'); ctx.className = 'ctx'; ctx.title = e.context;
@@ -145,7 +146,8 @@ function viewRow(e) {
     textCell.append(ctx);
   }
 
-  const trCell = td('cell-tr', e.translation);
+  const trCell = td('cell-tr');
+  if (e.translation) { const trBody = document.createElement('span'); trBody.className = 'body'; trBody.textContent = e.translation; trCell.append(trBody); }
   const noteCell = td('cell-note', e.note);
   const tagsCell = td('cell-tags');
   for (const tag of e.tags) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = tag; tagsCell.append(s); }
@@ -181,6 +183,15 @@ function viewRow(e) {
   del.addEventListener('click', () => store.remove(e.id));
   actions.append(re, ed, del);
 
+  const long = e.text.length > 140 || e.translation.length > 140;
+  if (long) {
+    tr.classList.add('clamp');
+    const toggle = (ev) => { if (ev.target.closest('a, button, input')) return; tr.classList.toggle('clamp'); };
+    textCell.addEventListener('click', toggle);
+    trCell.addEventListener('click', toggle);
+    textCell.classList.add('expandable');
+    trCell.classList.add('expandable');
+  }
   tr.append(td('col-check', cb), textCell, trCell, noteCell, tagsCell, srcCell, dateCell, td('', statusBtn), td('col-actions', actions));
   return tr;
 }
@@ -283,19 +294,23 @@ $('btn-clear').addEventListener('click', async () => {
 });
 
 /* ---------- settings ---------- */
-const sLang = $('s-lang'), sBubble = $('s-bubble'), sAuto = $('s-auto'), sMax = $('s-max');
+const sLang = $('s-lang'), sLang2 = $('s-lang2'), sBubble = $('s-bubble'), sAuto = $('s-auto'), sMax = $('s-max');
 sLang.replaceChildren(...LANGS.map(([code, name]) => option(code, name)));
+sLang2.replaceChildren(option('', t('none')), ...LANGS.map(([code, name]) => option(code, name)));
 
 async function loadSettings() {
   const s = await store.getSettings();
   if (!LANGS.some(([c]) => c === s.targetLang)) sLang.append(option(s.targetLang, s.targetLang));
   sLang.value = s.targetLang;
+  if (s.secondaryLang && !LANGS.some(([c]) => c === s.secondaryLang)) sLang2.append(option(s.secondaryLang, s.secondaryLang));
+  sLang2.value = s.secondaryLang || '';
   sBubble.checked = s.bubbleEnabled;
   sAuto.checked = s.autoTranslate;
   sMax.value = s.maxChars;
 }
 const saveSetting = async (patch) => { await store.setSettings(patch); toast(t('optionSaved')); };
 sLang.addEventListener('change', () => saveSetting({ targetLang: sLang.value }));
+sLang2.addEventListener('change', () => saveSetting({ secondaryLang: sLang2.value }));
 sBubble.addEventListener('change', () => saveSetting({ bubbleEnabled: sBubble.checked }));
 sAuto.addEventListener('change', () => saveSetting({ autoTranslate: sAuto.checked }));
 sMax.addEventListener('change', () => {

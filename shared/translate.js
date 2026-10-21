@@ -17,12 +17,19 @@ export class TranslateError extends Error {
   }
 }
 
-export async function translate(rawText, { to = 'tr', from = 'auto' } = {}) {
+const base = (lang) => String(lang || '').toLowerCase().split('-')[0];
+
+/**
+ * Translate into `to`. If the provider detects that the text is already in `to`
+ * and a different `secondary` language is configured, translate into that instead,
+ * so a Turkish reader can also look up Turkish text in English.
+ */
+export async function translate(rawText, { to = 'tr', secondary = '', from = 'auto' } = {}) {
   const text = clean(rawText);
   if (!text) throw new TranslateError('Nothing to translate', 'empty');
   if (text.length > HARD_MAX_CHARS) throw new TranslateError('Selection too long', 'too_long');
 
-  const key = `${from}>${to}:${text}`;
+  const key = `${from}>${to}|${secondary}:${text}`;
   if (cache.has(key)) {
     const hit = cache.get(key);
     cache.delete(key);
@@ -30,6 +37,20 @@ export async function translate(rawText, { to = 'tr', from = 'auto' } = {}) {
     return hit;
   }
 
+  let result = await runChain(text, { to, from });
+  if (secondary && base(secondary) !== base(to) && result.detectedLang && base(result.detectedLang) === base(to)) {
+    try {
+      result = { ...(await runChain(text, { to: secondary, from: result.detectedLang })), redirected: true };
+    } catch {
+      /* keep the first result */
+    }
+  }
+  cache.set(key, result);
+  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+  return result;
+}
+
+async function runChain(text, { to, from }) {
   let lastErr;
   for (const p of providers) {
     try {
@@ -38,10 +59,7 @@ export async function translate(rawText, { to = 'tr', from = 'auto' } = {}) {
         from,
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      const result = { translation, detectedLang, provider: p.id };
-      cache.set(key, result);
-      if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
-      return result;
+      return { translation, detectedLang, provider: p.id, to };
     } catch (e) {
       lastErr = e;
     }

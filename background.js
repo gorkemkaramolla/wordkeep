@@ -8,6 +8,9 @@ const MENU_ID = 'wk-save';
 
 chrome.runtime.onInstalled.addListener(async () => {
   await store.migrate();
+  chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ color: '#007aff' });
+  chrome.action.setBadgeTextColor?.({ color: '#ffffff' });
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
     id: MENU_ID,
@@ -18,16 +21,55 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 /* ---------- message handlers (content / pages -> SW) ---------- */
 
+/* ---------- article mode (per tab, session only) ---------- */
+
+async function articleTabs() {
+  return (await chrome.storage.session.get('articleTabs')).articleTabs || {};
+}
+
+async function setArticleMode(tabId, on) {
+  const tabs = await articleTabs();
+  if (on) tabs[tabId] = true; else delete tabs[tabId];
+  await chrome.storage.session.set({ articleTabs: tabs });
+  chrome.action.setBadgeText({ tabId, text: on ? '●' : '' }).catch?.(() => {});
+  chrome.tabs.sendMessage(tabId, { type: 'ARTICLE_MODE', on }).catch(() => {});
+  return on;
+}
+
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const tabs = await articleTabs();
+  if (tabs[tabId]) { delete tabs[tabId]; await chrome.storage.session.set({ articleTabs: tabs }); }
+});
+
 const handlers = {
-  async GET_SETTINGS() {
-    return store.getSettings();
+  async GET_SETTINGS(_msg, sender) {
+    const settings = await store.getSettings();
+    const tabId = sender?.tab?.id;
+    const articleMode = typeof tabId === 'number' ? !!(await articleTabs())[tabId] : false;
+    return { ...settings, articleMode };
+  },
+
+  async GET_TAB_STATE() {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) return { tabId: null, supported: false, articleMode: false };
+    const supported = /^(https?|file):/.test(tab.url || tab.pendingUrl || '');
+    return { tabId: tab.id, supported, articleMode: !!(await articleTabs())[tab.id] };
+  },
+
+  async SET_ARTICLE_MODE({ tabId, on }) {
+    if (typeof tabId !== 'number') {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      tabId = tab?.id;
+    }
+    if (typeof tabId !== 'number') throw new Error('No tab');
+    return setArticleMode(tabId, !!on);
   },
 
   async TRANSLATE({ text }) {
-    const { targetLang, maxChars } = await store.getSettings();
+    const { targetLang, secondaryLang, maxChars } = await store.getSettings();
     const t = clean(text);
     if (t.length > maxChars) throw new TranslateError('Selection too long', 'too_long');
-    return translate(t, { to: targetLang });
+    return translate(t, { to: targetLang, secondary: secondaryLang });
   },
 
   async EXISTS({ text }) {
@@ -65,7 +107,7 @@ async function saveText({ text, translation, context, sourceUrl, sourceTitle }, 
   let tr = clean(translation);
   if (!tr) {
     try {
-      tr = (await translate(t, { to: settings.targetLang })).translation;
+      tr = (await translate(t, { to: settings.targetLang, secondary: settings.secondaryLang })).translation;
     } catch {
       tr = ''; // never lose the word because the network is down
     }
@@ -88,9 +130,13 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
-  if (command !== 'save-selection') return;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return;
+  if (command === 'toggle-article-mode') {
+    await setArticleMode(tab.id, !(await articleTabs())[tab.id]);
+    return;
+  }
+  if (command !== 'save-selection') return;
   const sel = await askSelection(tab.id);
   if (sel?.text) await saveAndNotify(tab.id, sel.frameId, sel);
 });

@@ -1,87 +1,311 @@
 {
-  "appName": { "message": "WordKeep" },
-  "appDescription": { "message": "Okurken bilmediğin kelime ve cümleleri anında çevirisiyle kaydet. Sonra tekrar et." },
-  "cmdSaveSelection": { "message": "Seçili metni kelime listesine kaydet" },
-  "ctxSave": { "message": "WordKeep'e kaydet" },
-
-  "save": { "message": "Kaydet" },
-  "saved": { "message": "Kaydedildi" },
-  "alreadySaved": { "message": "Zaten kayıtlı" },
-  "seenTimes": { "message": "$COUNT$ kez görüldü", "placeholders": { "count": { "content": "$1" } } },
-  "copy": { "message": "Kopyala" },
-  "copied": { "message": "Kopyalandı" },
-  "close": { "message": "Kapat" },
-  "translating": { "message": "Çevriliyor…" },
-  "translationUnavailable": { "message": "Çeviri alınamadı" },
-  "selectionTooLong": { "message": "Seçim çok uzun" },
-  "cancel": { "message": "Vazgeç" },
-  "delete": { "message": "Sil" },
-  "edit": { "message": "Düzenle" },
-  "done": { "message": "Tamam" },
-  "search": { "message": "Ara" },
-  "searchPlaceholder": { "message": "Kelimelerde ara…" },
-  "openManager": { "message": "Listeyi aç" },
-  "settings": { "message": "Ayarlar" },
-  "manager": { "message": "Kelime listesi" },
-  "words": { "message": "kelime" },
-  "word": { "message": "kelime" },
-  "sentence": { "message": "cümle" },
-  "emptyTitle": { "message": "Henüz kayıt yok" },
-  "emptyHint": { "message": "Bir sayfada metin seç ve Kaydet'e tıkla." },
-  "noResults": { "message": "Sonuç yok" },
-  "openSource": { "message": "Kaynak sayfayı aç" },
-
-  "filterAll": { "message": "Tümü" },
-  "filterWords": { "message": "Kelimeler" },
-  "filterSentences": { "message": "Cümleler" },
-  "statusLearning": { "message": "Öğreniliyor" },
-  "statusKnown": { "message": "Biliyorum" },
-  "markKnown": { "message": "Biliyorum olarak işaretle" },
-  "markLearning": { "message": "Öğreniliyor olarak işaretle" },
-  "allTags": { "message": "Tüm etiketler" },
-  "sortNewest": { "message": "En yeni" },
-  "sortOldest": { "message": "En eski" },
-  "sortAlpha": { "message": "A → Z" },
-  "sortSeen": { "message": "En çok görülen" },
-  "exportJson": { "message": "JSON dışa aktar" },
-  "exportCsv": { "message": "CSV dışa aktar" },
-  "importJson": { "message": "JSON içe aktar" },
-  "clearAll": { "message": "Tümünü sil" },
-  "clearAllConfirm": { "message": "$COUNT$ kaydın tamamı silinsin mi? Bu işlem geri alınamaz.", "placeholders": { "count": { "content": "$1" } } },
-  "deleteConfirm": { "message": "Seçili $COUNT$ kayıt silinsin mi?", "placeholders": { "count": { "content": "$1" } } },
-  "importResult": { "message": "$NEW$ yeni eklendi, $MERGED$ mevcut kayıtla birleştirildi.", "placeholders": { "new": { "content": "$1" }, "merged": { "content": "$2" } } },
-  "importInvalid": { "message": "Bu dosya bir WordKeep dışa aktarımı değil." },
-  "retranslate": { "message": "Yeniden çevir" },
-  "selectedCount": { "message": "$COUNT$ seçili", "placeholders": { "count": { "content": "$1" } } },
-  "selectAll": { "message": "Tümünü seç" },
-  "entriesCount": { "message": "$COUNT$ kayıt", "placeholders": { "count": { "content": "$1" } } },
-
-  "colText": { "message": "Metin" },
-  "colTranslation": { "message": "Çeviri" },
-  "colNote": { "message": "Not" },
-  "colTags": { "message": "Etiketler" },
-  "colSource": { "message": "Kaynak" },
-  "colDate": { "message": "Eklendi" },
-  "colStatus": { "message": "Durum" },
-  "notePlaceholder": { "message": "Not ekle…" },
-  "tagsPlaceholder": { "message": "etiket1, etiket2" },
-
-  "settingsGeneral": { "message": "Genel" },
-  "settingsTargetLang": { "message": "Çeviri dili" },
-  "settingsTargetLangHint": { "message": "Kaynak dil otomatik algılanır." },
-  "settingsBubble": { "message": "Metin seçince kaydetme balonunu göster" },
-  "settingsAutoTranslate": { "message": "Balonda otomatik çevir" },
-  "settingsMaxChars": { "message": "En fazla seçim uzunluğu" },
-  "settingsMaxCharsHint": { "message": "karakter" },
-  "settingsShortcut": { "message": "Klavye kısayolu" },
-  "settingsShortcutHint": { "message": "Varsayılan: Alt+Shift+S seçili metni kaydeder. Chrome'un kısayol ayarlarından değiştirebilirsin." },
-  "settingsShortcutOpen": { "message": "Kısayol ayarlarını aç" },
-  "settingsData": { "message": "Verilerin" },
-  "settingsDataHint": { "message": "Her şey bu tarayıcıda yerel olarak saklanır. Yedek için düzenli olarak dışa aktar." },
-  "settingsAbout": { "message": "Hakkında" },
-  "settingsPrivacy": { "message": "Yalnızca çevirmeyi seçtiğin metin çeviri servisine gönderilir. Başka hiçbir veri cihazından çıkmaz." },
-  "version": { "message": "Sürüm" },
-  "savedToast": { "message": "WordKeep'e kaydedildi" },
-  "toastSaved": { "message": "Kaydedildi" },
-  "optionSaved": { "message": "Kaydedildi" }
+  "appName": {
+    "message": "WordKeep"
+  },
+  "appDescription": {
+    "message": "Okurken bilmediğin kelime ve cümleleri anında çevirisiyle kaydet. Sonra tekrar et."
+  },
+  "cmdSaveSelection": {
+    "message": "Seçili metni kelime listesine kaydet"
+  },
+  "ctxSave": {
+    "message": "WordKeep'e kaydet"
+  },
+  "save": {
+    "message": "Kaydet"
+  },
+  "saved": {
+    "message": "Kaydedildi"
+  },
+  "alreadySaved": {
+    "message": "Zaten kayıtlı"
+  },
+  "seenTimes": {
+    "message": "$COUNT$ kez görüldü",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "copy": {
+    "message": "Kopyala"
+  },
+  "copied": {
+    "message": "Kopyalandı"
+  },
+  "close": {
+    "message": "Kapat"
+  },
+  "translating": {
+    "message": "Çevriliyor…"
+  },
+  "translationUnavailable": {
+    "message": "Çeviri alınamadı"
+  },
+  "selectionTooLong": {
+    "message": "Seçim çok uzun"
+  },
+  "cancel": {
+    "message": "Vazgeç"
+  },
+  "delete": {
+    "message": "Sil"
+  },
+  "edit": {
+    "message": "Düzenle"
+  },
+  "done": {
+    "message": "Tamam"
+  },
+  "search": {
+    "message": "Ara"
+  },
+  "searchPlaceholder": {
+    "message": "Kelimelerde ara…"
+  },
+  "openManager": {
+    "message": "Listeyi aç"
+  },
+  "settings": {
+    "message": "Ayarlar"
+  },
+  "manager": {
+    "message": "Kelime listesi"
+  },
+  "words": {
+    "message": "kelime"
+  },
+  "word": {
+    "message": "kelime"
+  },
+  "sentence": {
+    "message": "cümle"
+  },
+  "emptyTitle": {
+    "message": "Henüz kayıt yok"
+  },
+  "emptyHint": {
+    "message": "Bir sayfada metin seç ve Kaydet'e tıkla."
+  },
+  "noResults": {
+    "message": "Sonuç yok"
+  },
+  "openSource": {
+    "message": "Kaynak sayfayı aç"
+  },
+  "filterAll": {
+    "message": "Tümü"
+  },
+  "filterWords": {
+    "message": "Kelimeler"
+  },
+  "filterSentences": {
+    "message": "Cümleler"
+  },
+  "statusLearning": {
+    "message": "Öğreniliyor"
+  },
+  "statusKnown": {
+    "message": "Biliyorum"
+  },
+  "markKnown": {
+    "message": "Biliyorum olarak işaretle"
+  },
+  "markLearning": {
+    "message": "Öğreniliyor olarak işaretle"
+  },
+  "allTags": {
+    "message": "Tüm etiketler"
+  },
+  "sortNewest": {
+    "message": "En yeni"
+  },
+  "sortOldest": {
+    "message": "En eski"
+  },
+  "sortAlpha": {
+    "message": "A → Z"
+  },
+  "sortSeen": {
+    "message": "En çok görülen"
+  },
+  "exportJson": {
+    "message": "JSON dışa aktar"
+  },
+  "exportCsv": {
+    "message": "CSV dışa aktar"
+  },
+  "importJson": {
+    "message": "JSON içe aktar"
+  },
+  "clearAll": {
+    "message": "Tümünü sil"
+  },
+  "clearAllConfirm": {
+    "message": "$COUNT$ kaydın tamamı silinsin mi? Bu işlem geri alınamaz.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteConfirm": {
+    "message": "Seçili $COUNT$ kayıt silinsin mi?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importResult": {
+    "message": "$NEW$ yeni eklendi, $MERGED$ mevcut kayıtla birleştirildi.",
+    "placeholders": {
+      "new": {
+        "content": "$1"
+      },
+      "merged": {
+        "content": "$2"
+      }
+    }
+  },
+  "importInvalid": {
+    "message": "Bu dosya bir WordKeep dışa aktarımı değil."
+  },
+  "retranslate": {
+    "message": "Yeniden çevir"
+  },
+  "selectedCount": {
+    "message": "$COUNT$ seçili",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectAll": {
+    "message": "Tümünü seç"
+  },
+  "entriesCount": {
+    "message": "$COUNT$ kayıt",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "colText": {
+    "message": "Metin"
+  },
+  "colTranslation": {
+    "message": "Çeviri"
+  },
+  "colNote": {
+    "message": "Not"
+  },
+  "colTags": {
+    "message": "Etiketler"
+  },
+  "colSource": {
+    "message": "Kaynak"
+  },
+  "colDate": {
+    "message": "Eklendi"
+  },
+  "colStatus": {
+    "message": "Durum"
+  },
+  "notePlaceholder": {
+    "message": "Not ekle…"
+  },
+  "tagsPlaceholder": {
+    "message": "etiket1, etiket2"
+  },
+  "settingsGeneral": {
+    "message": "Genel"
+  },
+  "settingsTargetLang": {
+    "message": "Çeviri dili"
+  },
+  "settingsTargetLangHint": {
+    "message": "Kaynak dil otomatik algılanır."
+  },
+  "settingsBubble": {
+    "message": "Metin seçince kaydetme balonunu göster"
+  },
+  "settingsAutoTranslate": {
+    "message": "Her sayfada her seçimi anında çevir"
+  },
+  "settingsMaxChars": {
+    "message": "En fazla seçim uzunluğu"
+  },
+  "settingsMaxCharsHint": {
+    "message": "karakter"
+  },
+  "settingsShortcut": {
+    "message": "Klavye kısayolu"
+  },
+  "settingsShortcutHint": {
+    "message": "Alt+Shift+S seçili metni kaydeder, Alt+Shift+A sayfada makale modunu açıp kapatır. Chrome'un kısayol ayarlarından değiştirebilirsin."
+  },
+  "settingsShortcutOpen": {
+    "message": "Kısayol ayarlarını aç"
+  },
+  "settingsData": {
+    "message": "Verilerin"
+  },
+  "settingsDataHint": {
+    "message": "Her şey bu tarayıcıda yerel olarak saklanır. Yedek için düzenli olarak dışa aktar."
+  },
+  "settingsAbout": {
+    "message": "Hakkında"
+  },
+  "settingsPrivacy": {
+    "message": "Yalnızca çevirmeyi seçtiğin metin çeviri servisine gönderilir. Başka hiçbir veri cihazından çıkmaz."
+  },
+  "version": {
+    "message": "Sürüm"
+  },
+  "savedToast": {
+    "message": "WordKeep'e kaydedildi"
+  },
+  "toastSaved": {
+    "message": "Kaydedildi"
+  },
+  "optionSaved": {
+    "message": "Kaydedildi"
+  },
+  "cmdToggleArticleMode": {
+    "message": "Bu sayfada makale modunu aç/kapat"
+  },
+  "triggerTitle": {
+    "message": "Çevir ve kaydet"
+  },
+  "articleMode": {
+    "message": "Makale modu"
+  },
+  "articleModeHint": {
+    "message": "Bu sayfada her seçimi anında çevir"
+  },
+  "articleModeOn": {
+    "message": "Makale modu açık — seçimler anında çevrilir"
+  },
+  "articleModeOff": {
+    "message": "Makale modu kapalı"
+  },
+  "articleModeUnsupported": {
+    "message": "Bu sayfada kullanılamaz"
+  },
+  "settingsAutoTranslateHint": {
+    "message": "Kapalıyken seçimin yanında küçük bir düğme çıkar, basınca kart açılır. Makale modu anında çeviriyi tek bir sayfa için açar."
+  },
+  "settingsSecondaryLang": {
+    "message": "Metin zaten o dildeyse şu dile çevir"
+  },
+  "settingsSecondaryLangHint": {
+    "message": "Kendi dilindeki kelimeleri de başka bir dilde görebilirsin."
+  },
+  "none": {
+    "message": "Yok"
+  }
 }

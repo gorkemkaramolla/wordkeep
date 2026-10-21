@@ -11,11 +11,16 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 
 ## Use
 
-- Select text on any page → a bubble shows the translation → **Save**.
-- Or right-click a selection → **Save to WordKeep**.
-- Or press **Alt+Shift+S** (change it at `chrome://extensions/shortcuts`).
-- Click the toolbar icon for your recent words; **Open manager** for the full list,
-  filters, tags, notes, export/import.
+- Select text on any page → a small **W** button appears at the end of the selection →
+  press it to see the translation → **Save**.
+- **Article mode** (switch in the side panel, or **Alt+Shift+A**) makes every selection on
+  that page translate instantly, without the button. The toolbar icon shows a dot while it is on.
+- Right-click a selection → **Save to WordKeep**, or press **Alt+Shift+S** to save silently.
+- Click the toolbar icon to open the **side panel** with your recent words and search;
+  **Open manager** gives the full table with filters, tags, notes, export/import.
+- If the selected text is already in your target language it is translated into the
+  secondary language instead (default: Turkish → English), so you can look up words in
+  your own language too.
 
 ## Translation
 
@@ -34,9 +39,9 @@ manager to back up or move between browsers. The export format is versioned
 ```
 manifest.json          MV3 manifest
 background.js          service worker: message router, context menu, shortcut
-content.js             selection bubble (closed Shadow DOM), toast
+content.js             selection trigger + translation card (Shadow DOM), toast
 shared/                storage, translate (provider chain), i18n, util, design tokens
-popup/                 toolbar popup
+panel/                 side panel (opens from the toolbar icon)
 options/               manager + settings page
 _locales/{en,tr}       UI strings
 icons/                 PNG icons + generator script

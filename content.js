@@ -1,5 +1,7 @@
-// WordKeep content script. Self-contained (no imports): shows a save bubble
-// next to the current text selection and talks to the service worker.
+// WordKeep content script. Self-contained (no imports).
+// Default: a small trigger button appears at the end of a text selection; pressing it
+// opens the translation card. In article mode (per page) or with the global
+// "translate instantly" setting, the card opens immediately.
 (() => {
   if (window.__wordkeepInjected) return;
   window.__wordkeepInjected = true;
@@ -19,7 +21,7 @@
     });
 
   /* ---------- settings ---------- */
-  let settings = { bubbleEnabled: true, autoTranslate: true, maxChars: 500 };
+  let settings = { bubbleEnabled: true, autoTranslate: false, maxChars: 500, articleMode: false };
   send({ type: 'GET_SETTINGS' }).then((r) => {
     if (r.ok) settings = { ...settings, ...r.data };
   });
@@ -27,91 +29,117 @@
     chrome.storage.onChanged.addListener((changes, area) => {
       if (area === 'local' && changes.wk_settings) {
         settings = { ...settings, ...(changes.wk_settings.newValue || {}) };
-        if (!settings.bubbleEnabled) hide();
+        if (!settings.bubbleEnabled) hideAll();
       }
     });
   } catch {
-    /* extension context invalidated (reload); listeners above simply stop working */
+    /* extension reloaded; this frame's script is orphaned */
   }
 
-  /* ---------- shadow host ---------- */
+  /* ---------- styles ---------- */
+  const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   const CSS = `
     :host { all: initial; position: fixed; top: 0; left: 0; z-index: 2147483647; pointer-events: none; }
     * { box-sizing: border-box; }
-    .wk, .toast {
-      --bg: rgba(255, 255, 255, 0.78); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.6); --fg-3: rgba(60, 60, 67, 0.3);
+    .wk, .trigger, .toast {
+      --bg: rgba(255, 255, 255, 0.82); --bg-solid: #ffffff; --fg: #1d1d1f; --fg-2: rgba(60, 60, 67, 0.64); --fg-3: rgba(60, 60, 67, 0.32);
       --line: rgba(0, 0, 0, 0.08); --edge: rgba(255, 255, 255, 0.7); --fill: rgba(120, 120, 128, 0.14); --fill-2: rgba(120, 120, 128, 0.22);
       --accent: #007aff; --accent-hover: #0071e3; --accent-press: #0062c4; --green: #34c759;
       --chip: rgba(0, 122, 255, 0.12); --chip-fg: #0066d6;
       --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 12px 36px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.06);
+      --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 4px 14px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
       color-scheme: light;
     }
     @media (prefers-color-scheme: dark) {
-      .wk, .toast {
-        --bg: rgba(44, 44, 46, 0.78); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.6); --fg-3: rgba(235, 235, 245, 0.3);
+      .wk, .trigger, .toast {
+        --bg: rgba(44, 44, 46, 0.82); --bg-solid: #2c2c2e; --fg: #f5f5f7; --fg-2: rgba(235, 235, 245, 0.64); --fg-3: rgba(235, 235, 245, 0.32);
         --line: rgba(255, 255, 255, 0.08); --edge: rgba(255, 255, 255, 0.1); --fill: rgba(120, 120, 128, 0.28); --fill-2: rgba(120, 120, 128, 0.4);
         --accent: #0a84ff; --accent-hover: #2b95ff; --accent-press: #0070e0; --green: #30d158;
         --chip: rgba(10, 132, 255, 0.22); --chip-fg: #6fb4ff;
         --shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 12px 36px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+        --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.6), 0 4px 14px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.3);
         color-scheme: dark;
       }
     }
+    .material { background: var(--bg); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+
+    /* trigger: small round button at the end of the selection */
+    .trigger {
+      position: fixed; pointer-events: auto; width: 32px; height: 32px; border-radius: 50%; padding: 0; border: 0; cursor: pointer;
+      display: grid; place-content: center; color: var(--accent);
+      box-shadow: var(--shadow-sm), inset 0 0.5px 0 var(--edge);
+      opacity: 0; transform: scale(0.6); transform-origin: var(--origin, 0% 100%); visibility: hidden;
+      transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1), transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms, box-shadow 120ms;
+    }
+    .trigger.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
+    .trigger:hover { transform: scale(1.06); }
+    .trigger:active { transform: scale(0.94); transition-duration: 60ms; }
+    .trigger:focus-visible { box-shadow: var(--shadow-sm), 0 0 0 3.5px rgba(0, 122, 255, 0.4); }
+    .trigger svg { width: 18px; height: 18px; display: block; }
+
+    /* card */
     .wk {
       position: fixed; pointer-events: auto;
-      font: 400 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      letter-spacing: -0.003em; -webkit-font-smoothing: antialiased;
-      color: var(--fg); background: var(--bg);
-      -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-      border-radius: 14px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
-      width: max-content; min-width: 224px; max-width: 340px; padding: 11px 11px 9px;
+      font: 400 14px/1.45 ${FONT}; letter-spacing: -0.006em; -webkit-font-smoothing: antialiased;
+      color: var(--fg); border-radius: 16px; box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge);
+      width: max-content; min-width: 260px; max-width: min(440px, calc(100vw - 24px)); padding: 14px 14px 12px;
       opacity: 0; transform: scale(0.94); transform-origin: var(--origin, 50% 0%); visibility: hidden;
       transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 220ms;
     }
     .wk.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
     .wk.measure { visibility: hidden; opacity: 0; transition: none; }
-    .src { color: var(--fg-2); font-size: 12px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
-    .tr { margin-top: 2px; padding: 0 3px; font-weight: 600; font-size: 15px; letter-spacing: -0.012em; line-height: 1.35; max-height: 6.75em; overflow: auto; overflow-wrap: anywhere; }
-    .tr.muted { color: var(--fg-2); font-weight: 500; font-size: 13px; letter-spacing: -0.003em; }
-    .tr.pending { color: var(--fg-3); font-weight: 500; font-size: 13px; letter-spacing: -0.003em; }
+    .src {
+      color: var(--fg-2); font-size: 13px; line-height: 1.4; letter-spacing: -0.003em; padding: 0 2px;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+    }
+    .wk.word .src { font-size: 13px; }
+    .tr { margin-top: 6px; padding: 0 2px; overflow-wrap: anywhere; max-height: min(42vh, 320px); overflow: auto; overscroll-behavior: contain; }
+    .wk.word .tr { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+    .wk.sentence .tr { font-size: 15px; font-weight: 400; letter-spacing: -0.008em; line-height: 1.5; }
+    .tr.muted, .tr.pending { color: var(--fg-2) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: -0.006em !important; line-height: 1.4 !important; }
+    .tr.pending { color: var(--fg-3) !important; }
     .tr.pending::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
     @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
-    .row { display: flex; align-items: center; gap: 4px; margin-top: 9px; }
-    .chip { font-size: 11px; font-weight: 600; letter-spacing: 0.005em; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 3px 8px; white-space: nowrap; margin-right: 2px; }
+    .row { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
+    .chip { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 4px 9px; white-space: nowrap; margin-right: 4px; }
     .spacer { flex: 1; }
-    button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 600; letter-spacing: -0.005em; line-height: 1; -webkit-user-select: none; user-select: none;
-      transition: background 100ms cubic-bezier(0.22, 1, 0.36, 1), color 100ms, transform 100ms cubic-bezier(0.22, 1, 0.36, 1); will-change: transform; }
+    button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 ${FONT}; letter-spacing: -0.006em; -webkit-user-select: none; user-select: none;
+      transition: background 100ms cubic-bezier(0.22, 1, 0.36, 1), color 100ms, transform 100ms cubic-bezier(0.22, 1, 0.36, 1); }
     button:focus-visible { box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.4); }
     button:active { transform: scale(0.96); transition-duration: 60ms; }
-    .save { background: var(--accent); color: #fff; height: 30px; padding: 0 14px; min-width: 78px; border-radius: 8px; margin-left: 4px; white-space: nowrap; }
+    .save { background: var(--accent); color: #fff; height: 34px; padding: 0 16px; min-width: 88px; border-radius: 9px; margin-left: 6px; white-space: nowrap; }
     .save:hover { background: var(--accent-hover); }
     .save:active { background: var(--accent-press); }
     .save[disabled] { cursor: default; background: var(--green); transform: none; }
-    .icon { width: 28px; height: 28px; border-radius: 50%; color: var(--fg-2); }
+    .icon { width: 32px; height: 32px; border-radius: 50%; color: var(--fg-2); }
     .icon:hover { background: var(--fill); color: var(--fg); }
     .icon:active { background: var(--fill-2); transform: scale(0.92); }
-    .icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+    .icon svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* toast */
     .toast {
       position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px) scale(0.98);
       pointer-events: none; opacity: 0;
       transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-      font: 500 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: -0.005em;
-      color: var(--fg); background: var(--bg); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
-      border-radius: 999px; padding: 9px 16px; max-width: 70vw;
-      box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge); display: flex; align-items: center; gap: 8px;
+      font: 500 14px/1.4 ${FONT}; letter-spacing: -0.006em; color: var(--fg);
+      border-radius: 999px; padding: 10px 18px; max-width: 70vw;
+      box-shadow: var(--shadow), inset 0 0.5px 0 var(--edge); display: flex; align-items: center; gap: 9px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
     .toast b { font-weight: 600; color: var(--accent); }
-    .toast .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2); }
-    @media (prefers-reduced-motion: reduce) { .wk, .toast, button { transition: opacity 120ms ease !important; transform: none !important; } .tr.pending::after { animation: none; content: "…"; } }
-    @media (prefers-reduced-transparency: reduce) { .wk, .toast { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+    .toast .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.2); }
+    .toast .dot.off { background: var(--fg-3); box-shadow: none; }
+    @media (prefers-reduced-motion: reduce) { .wk, .trigger, .toast, button { transition: opacity 120ms ease !important; transform: none !important; } .tr.pending::after { animation: none; content: "…"; } }
+    @media (prefers-reduced-transparency: reduce) { .material { background: var(--bg-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
   `;
 
-  const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-  const ICON_CHECK = '<svg viewBox="0 0 24 24" width="14" height="14" style="stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICON_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
 
-  let host, root, card, srcEl, trEl, chipEl, saveBtn, copyBtn, toastEl;
+  let host, root, card, trigger, srcEl, trEl, chipEl, saveBtn, copyBtn, toastEl;
 
   function ensureUI() {
     if (host) return;
@@ -120,8 +148,15 @@
     const style = document.createElement('style');
     style.textContent = CSS;
 
+    trigger = document.createElement('button');
+    trigger.className = 'trigger material';
+    trigger.type = 'button';
+    trigger.innerHTML = ICON_MARK;
+    trigger.title = t('triggerTitle');
+    trigger.setAttribute('aria-label', t('triggerTitle'));
+
     card = document.createElement('div');
-    card.className = 'wk';
+    card.className = 'wk material';
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'WordKeep');
 
@@ -130,34 +165,37 @@
     const row = document.createElement('div'); row.className = 'row';
     chipEl = document.createElement('span'); chipEl.className = 'chip'; chipEl.hidden = true;
     const spacer = document.createElement('span'); spacer.className = 'spacer';
-
     copyBtn = iconButton(ICON_COPY, t('copy'));
     const closeBtn = iconButton(ICON_CLOSE, t('close'));
     saveBtn = document.createElement('button');
     saveBtn.className = 'save';
     saveBtn.textContent = t('save');
-
     row.append(chipEl, spacer, copyBtn, closeBtn, saveBtn);
     card.append(srcEl, trEl, row);
 
     toastEl = document.createElement('div');
-    toastEl.className = 'toast';
+    toastEl.className = 'toast material';
     toastEl.setAttribute('role', 'status');
 
-    root.append(style, card, toastEl);
+    root.append(style, trigger, card, toastEl);
     (document.documentElement || document.body).appendChild(host);
 
+    // keep the page selection alive while interacting with our UI
+    for (const el of [trigger, card]) {
+      el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
+      el.addEventListener('mouseup', (e) => e.stopPropagation());
+    }
+    trigger.addEventListener('click', () => { if (current) openCard(); });
     saveBtn.addEventListener('click', onSave);
     copyBtn.addEventListener('click', onCopy);
-    closeBtn.addEventListener('click', hide);
-    card.addEventListener('mousedown', (e) => e.stopPropagation());
-    card.addEventListener('mouseup', (e) => e.stopPropagation());
-    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); });
+    closeBtn.addEventListener('click', hideAll);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAll(); });
   }
 
   function iconButton(svg, label) {
     const b = document.createElement('button');
     b.className = 'icon';
+    b.type = 'button';
     b.innerHTML = svg; // static markup, never user data
     b.setAttribute('aria-label', label);
     b.title = label;
@@ -165,44 +203,54 @@
   }
 
   /* ---------- state ---------- */
-  let current = null; // { text, context, translation, rect }
+  let current = null; // { text, context, translation, rect, endRect, type }
   let seq = 0;
   let translateTimer = null;
   let hideTimer = null;
   let toastTimer = null;
-  let suppressNextMouseup = false;
+  let cardOpen = false;
 
-  function show(text, context, rect) {
+  const wordCount = (s) => s.split(' ').length;
+
+  function showTrigger(sel) {
     ensureUI();
     clearTimeout(hideTimer);
-    current = { text, context, translation: '', rect };
-    const mySeq = ++seq;
+    current = { ...sel, translation: '' };
+    cardOpen = false;
+    card.classList.remove('show');
+    placeTrigger();
+    trigger.classList.add('show');
+  }
 
+  function openCard() {
+    ensureUI();
+    clearTimeout(hideTimer);
+    const { text } = current;
+    const mySeq = ++seq;
+    cardOpen = true;
+    trigger.classList.remove('show');
+
+    card.classList.toggle('word', current.type === 'word');
+    card.classList.toggle('sentence', current.type !== 'word');
     srcEl.textContent = text;
     srcEl.title = text;
     chipEl.hidden = true;
     saveBtn.disabled = false;
     saveBtn.textContent = t('save');
-    copyBtn.hidden = false;
 
-    if (settings.autoTranslate) {
-      setTranslation(t('translating'), 'pending');
-      clearTimeout(translateTimer);
-      translateTimer = setTimeout(async () => {
-        const r = await send({ type: 'TRANSLATE', text });
-        if (mySeq !== seq) return;
-        if (r.ok) {
-          current.translation = r.data.translation;
-          setTranslation(r.data.translation);
-        } else {
-          setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
-        }
-        place();
-      }, 220);
-    } else {
-      setTranslation('', 'muted');
-      trEl.hidden = true;
-    }
+    setTranslation(t('translating'), 'pending');
+    clearTimeout(translateTimer);
+    translateTimer = setTimeout(async () => {
+      const r = await send({ type: 'TRANSLATE', text });
+      if (mySeq !== seq) return;
+      if (r.ok) {
+        current.translation = r.data.translation;
+        setTranslation(r.data.translation);
+      } else {
+        setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
+      }
+      placeCard();
+    }, 120);
 
     send({ type: 'EXISTS', text }).then((r) => {
       if (mySeq !== seq || !r.ok || !r.data.exists) return;
@@ -212,45 +260,63 @@
         current.translation = r.data.entry.translation;
         setTranslation(current.translation);
       }
-      place();
+      placeCard();
     });
 
-    place();
+    placeCard();
     card.classList.add('show');
   }
 
   function setTranslation(text, mode) {
-    trEl.hidden = false;
     trEl.textContent = text;
     trEl.className = 'tr' + (mode ? ' ' + mode : '');
   }
 
-  function place() {
+  const PAD = 10;
+
+  function placeTrigger() {
+    if (!current) return;
+    const r = current.endRect, size = 32, gap = 6;
+    let left = r.right + gap;
+    let top = r.top - size - 2;
+    let originX = '0%', originY = '100%';
+    if (left + size > window.innerWidth - PAD) { left = r.right - size; originX = '100%'; }
+    if (top < PAD) { top = r.bottom + gap; originY = '0%'; }
+    left = Math.max(PAD, Math.min(left, window.innerWidth - size - PAD));
+    top = Math.max(PAD, Math.min(top, window.innerHeight - size - PAD));
+    trigger.style.setProperty('--origin', `${originX} ${originY}`);
+    trigger.style.left = `${Math.round(left)}px`;
+    trigger.style.top = `${Math.round(top)}px`;
+  }
+
+  function placeCard() {
     if (!current) return;
     const { rect } = current;
     card.classList.add('measure');
     const w = card.offsetWidth, h = card.offsetHeight;
     card.classList.remove('measure');
-    const pad = 8, gap = 10;
+    const gap = 10;
     let top = rect.bottom + gap;
-    if (top + h > window.innerHeight - pad) top = rect.top - h - gap;
-    if (top < pad) top = Math.min(Math.max(pad, rect.bottom + gap), window.innerHeight - h - pad);
+    if (top + h > window.innerHeight - PAD) top = rect.top - h - gap;
+    if (top < PAD) top = Math.min(Math.max(PAD, rect.bottom + gap), window.innerHeight - h - PAD);
     let left = rect.left + rect.width / 2 - w / 2;
-    left = Math.max(pad, Math.min(left, window.innerWidth - w - pad));
+    left = Math.max(PAD, Math.min(left, window.innerWidth - w - PAD));
     const below = top >= rect.bottom;
-    const anchorX = Math.max(12, Math.min(w - 12, rect.left + rect.width / 2 - left));
+    const anchorX = Math.max(14, Math.min(w - 14, rect.left + rect.width / 2 - left));
     card.style.setProperty('--origin', `${Math.round(anchorX)}px ${below ? '0%' : '100%'}`);
     card.style.top = `${Math.round(top)}px`;
     card.style.left = `${Math.round(left)}px`;
   }
 
-  function hide() {
-    if (!card) return;
+  function hideAll() {
+    if (!host) return;
     seq++;
     clearTimeout(translateTimer);
     clearTimeout(hideTimer);
     card.classList.remove('show');
+    trigger.classList.remove('show');
     current = null;
+    cardOpen = false;
   }
 
   async function onSave() {
@@ -275,8 +341,8 @@
       chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', entry.seenCount)}`;
       chipEl.hidden = false;
     }
-    place();
-    hideTimer = setTimeout(hide, 1400);
+    placeCard();
+    hideTimer = setTimeout(hideAll, 1400);
   }
 
   async function onCopy() {
@@ -298,7 +364,7 @@
   /* ---------- selection handling ---------- */
 
   const pageMeta = () => ({
-    sourceUrl: (window.top === window ? location.href : (document.referrer || location.href)),
+    sourceUrl: window.top === window ? location.href : (document.referrer || location.href),
     sourceTitle: (window.top === window ? document.title : '') || location.hostname,
   });
 
@@ -317,7 +383,9 @@
     if (isEditable(range.commonAncestorContainer)) return null;
     const rect = range.getBoundingClientRect();
     if (!rect || (rect.width === 0 && rect.height === 0)) return null;
-    return { text, rect, context: extractContext(range, text) };
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 || r.height > 0);
+    const endRect = rects.length ? rects[rects.length - 1] : rect;
+    return { text, rect, endRect, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
   }
 
   function extractContext(range, text) {
@@ -347,21 +415,34 @@
   function maybeShow() {
     if (!settings.bubbleEnabled) return;
     const s = readSelection();
-    if (!s) { hide(); return; }
-    if (s.text.length > settings.maxChars) { hide(); return; }
-    if (current && current.text === s.text && card?.classList.contains('show')) { current.rect = s.rect; place(); return; }
-    show(s.text, s.context, s.rect);
+    if (!s || s.text.length > settings.maxChars) { hideAll(); return; }
+    if (current && current.text === s.text) {
+      // same selection: just follow it
+      Object.assign(current, { rect: s.rect, endRect: s.endRect });
+      cardOpen ? placeCard() : placeTrigger();
+      return;
+    }
+    const instant = settings.autoTranslate || settings.articleMode;
+    showTrigger(s);
+    if (instant) openCard();
+  }
+
+  function reposition() {
+    if (!current) return;
+    const s = readSelection();
+    if (!s || s.text !== current.text) { hideAll(); return; }
+    Object.assign(current, { rect: s.rect, endRect: s.endRect });
+    cardOpen ? placeCard() : placeTrigger();
   }
 
   document.addEventListener('mousedown', (e) => {
-    if (host && e.composedPath().includes(host)) { suppressNextMouseup = true; return; }
-    suppressNextMouseup = false;
-    if (current) hide();
+    if (host && e.composedPath().includes(host)) return;
+    if (current) hideAll();
   }, true);
 
   document.addEventListener('mouseup', (e) => {
     if (e.button !== 0) return;
-    if (suppressNextMouseup) { suppressNextMouseup = false; return; }
+    if (host && e.composedPath().includes(host)) return;
     if (isEditable(e.target)) return;
     setTimeout(maybeShow, 0);
   }, true);
@@ -371,18 +452,24 @@
   }, true);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && current) hide();
+    if (e.key === 'Escape' && current) hideAll();
   }, true);
 
   document.addEventListener('selectionchange', () => {
     if (!current) return;
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed) hide();
+    if (!sel || sel.isCollapsed) hideAll();
   });
 
-  window.addEventListener('scroll', () => { if (current) hide(); }, { capture: true, passive: true });
-  window.addEventListener('resize', () => { if (current) hide(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
+  let raf = 0;
+  const onViewportChange = () => {
+    if (!current) return;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(reposition);
+  };
+  window.addEventListener('scroll', onViewportChange, { capture: true, passive: true });
+  window.addEventListener('resize', onViewportChange);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hideAll(); });
 
   /* ---------- messages from the service worker ---------- */
 
@@ -393,19 +480,24 @@
       return false;
     }
     if (msg?.type === 'SAVED_TOAST') {
-      hide();
+      hideAll();
       if (msg.error) toast(msg.error === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'));
       else toast(msg.deduped ? t('alreadySaved') : t('savedToast'), msg.entry);
+      return false;
+    }
+    if (msg?.type === 'ARTICLE_MODE') {
+      settings.articleMode = !!msg.on;
+      if (window.top === window) toast(msg.on ? t('articleModeOn') : t('articleModeOff'), null, !msg.on);
       return false;
     }
     return false;
   });
 
-  function toast(label, entry) {
+  function toast(label, entry, off = false) {
     ensureUI();
     clearTimeout(toastTimer);
     toastEl.replaceChildren();
-    const dot = document.createElement('span'); dot.className = 'dot';
+    const dot = document.createElement('span'); dot.className = 'dot' + (off ? ' off' : '');
     toastEl.append(dot, document.createTextNode(label));
     if (entry?.text) {
       const b = document.createElement('b');

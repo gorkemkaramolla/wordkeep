@@ -6,8 +6,9 @@ localizeDocument();
 
 const $ = (id) => document.getElementById(id);
 const listEl = $('list'), emptyEl = $('empty'), qEl = $('q'), countEl = $('count');
+const modeEl = $('mode'), modeToggle = $('article-toggle'), modeHint = $('mode-hint');
 const locale = uiLocale();
-const RECENT = 12;
+const RECENT = 30;
 
 let all = [];
 
@@ -30,6 +31,30 @@ function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
 
+/* ---------- article mode for the active tab ---------- */
+let tabState = { tabId: null, supported: false, articleMode: false };
+
+async function refreshTabState() {
+  const r = await chrome.runtime.sendMessage({ type: 'GET_TAB_STATE' }).catch(() => null);
+  if (!r?.ok) return;
+  tabState = r.data;
+  modeToggle.checked = tabState.articleMode;
+  modeToggle.disabled = !tabState.supported;
+  modeEl.classList.toggle('on', tabState.articleMode);
+  modeEl.classList.toggle('unsupported', !tabState.supported);
+  modeHint.textContent = tabState.supported ? t('articleModeHint') : t('articleModeUnsupported');
+}
+modeToggle.addEventListener('change', async () => {
+  modeEl.classList.toggle('on', modeToggle.checked);
+  await chrome.runtime.sendMessage({ type: 'SET_ARTICLE_MODE', tabId: tabState.tabId, on: modeToggle.checked }).catch(() => {});
+  refreshTabState();
+});
+chrome.tabs.onActivated.addListener(refreshTabState);
+chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete' || info.url) refreshTabState(); });
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'session' && changes.articleTabs) refreshTabState(); });
+refreshTabState();
+
+/* ---------- list ---------- */
 function render() {
   const q = qEl.value.trim().toLowerCase();
   let items = [...all].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -62,7 +87,7 @@ function row(e) {
   li.className = 'item' + (e.status === 'known' ? ' known' : '');
   li.setAttribute('role', 'listitem');
 
-  const text = document.createElement('div'); text.className = 'text'; text.textContent = e.text; text.title = e.text;
+  const text = document.createElement('div'); text.className = 'text'; text.textContent = e.text;
   const tr = document.createElement('div'); tr.className = 'tr'; tr.textContent = e.translation; tr.title = e.translation;
 
   const meta = document.createElement('div'); meta.className = 'meta';
@@ -104,11 +129,10 @@ function toast(msg) {
 }
 
 qEl.addEventListener('input', render);
-listEl.addEventListener('scroll', () => document.body.classList.toggle('scrolled', listEl.scrollTop > 2), { passive: true });
 $('btn-manager').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('btn-settings').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#settings') });
 });
 
 store.onEntriesChanged((entries) => { all = entries; render(); });
-store.getAll().then((entries) => { all = entries; render(); qEl.focus(); });
+store.getAll().then((entries) => { all = entries; render(); });

@@ -44,7 +44,7 @@ ctx.on('page', (p) => p.on('pageerror', (e) => errors.push(`${p.url()}: ${e.mess
 
 /* ---- 1. translate via SW message (from an extension page) ---- */
 const probe = await ctx.newPage();
-await probe.goto(`chrome-extension://${extId}/popup/popup.html`);
+await probe.goto(`chrome-extension://${extId}/panel/panel.html`);
 const tr = await probe.evaluate(() => chrome.runtime.sendMessage({ type: 'TRANSLATE', text: 'ubiquitous' }));
 log('translate(ubiquitous) ->', JSON.stringify(tr));
 const trLong = await probe.evaluate(() => chrome.runtime.sendMessage({ type: 'TRANSLATE', text: 'x'.repeat(501) }));
@@ -81,7 +81,18 @@ async function selectWord(selector, word) {
 }
 
 const bubble = page.locator('wordkeep-bubble .wk');
+const triggerBtn = page.locator('wordkeep-bubble .trigger');
+async function openCard(selector, word) {
+  await selectWord(selector, word);
+  await triggerBtn.waitFor({ state: 'visible', timeout: 3000 });
+  await triggerBtn.click();
+  await bubble.waitFor({ state: 'visible', timeout: 3000 });
+}
 await selectWord('#p1', 'granular');
+await triggerBtn.waitFor({ state: 'visible', timeout: 3000 });
+log('trigger shown, card hidden before click:', !(await bubble.isVisible()));
+await page.screenshot({ path: OUT + '0-trigger.png' });
+await triggerBtn.click();
 await bubble.waitFor({ state: 'visible', timeout: 3000 });
 await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
 log('bubble src:', await page.locator('wordkeep-bubble .src').innerText(), '| tr:', await page.locator('wordkeep-bubble .tr').innerText());
@@ -95,16 +106,14 @@ await page.waitForTimeout(1500);
 log('bubble hidden after save:', !(await bubble.isVisible()));
 
 // sentence selection
-await selectWord('#p2', 'They run in a separate thread and are therefore non-blocking.');
-await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await openCard('#p2', 'They run in a separate thread and are therefore non-blocking.');
 await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
 await page.screenshot({ path: OUT + '3-bubble-sentence.png' });
 await page.locator('wordkeep-bubble .save').click();
 await page.waitForTimeout(1800);
 
 // dedupe: save "granular" again
-await selectWord('#p1', 'granular');
-await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await openCard('#p1', 'granular');
 await page.waitForTimeout(800);
 log('dedupe chip:', await page.locator('wordkeep-bubble .chip').innerText().catch(() => '(none)'));
 await page.locator('wordkeep-bubble .save').click();
@@ -121,13 +130,30 @@ await page.evaluate(() => { const ta = document.querySelector('#ta'); ta.focus()
 await page.mouse.move(300, 300);
 await page.evaluate(() => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 })));
 await page.waitForTimeout(300);
-log('no bubble for textarea:', !(await bubble.isVisible()));
+log('no trigger for textarea:', !(await triggerBtn.isVisible()));
+
+// article mode: card opens without pressing the trigger
+await sw.evaluate(async () => {
+  const tabs = await chrome.tabs.query({});
+  for (const tab of tabs) { try { const r = await chrome.tabs.sendMessage(tab.id, { type: 'GET_SELECTION' }); if (r) { await chrome.storage.session.set({ articleTabs: { [tab.id]: true } }); await chrome.tabs.sendMessage(tab.id, { type: 'ARTICLE_MODE', on: true }); } } catch {} }
+});
+await page.waitForTimeout(300);
+await selectWord('#p2', 'ubiquitous');
+await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
+log('article mode instant card:', await page.locator('wordkeep-bubble .tr').innerText());
+await page.screenshot({ path: OUT + '3b-article-mode.png' });
+await page.keyboard.press('Escape');
+await sw.evaluate(async () => {
+  const tabs = await chrome.tabs.query({});
+  await chrome.storage.session.set({ articleTabs: {} });
+  for (const tab of tabs) { try { await chrome.tabs.sendMessage(tab.id, { type: 'ARTICLE_MODE', on: false }); } catch {} }
+});
 
 // bottom edge flip
 await page.evaluate(() => document.querySelector('#p3').scrollIntoView({ block: 'end' }));
 await page.waitForTimeout(200);
-await selectWord('#p3', 'viewport edge');
-await bubble.waitFor({ state: 'visible', timeout: 3000 });
+await openCard('#p3', 'viewport edge');
 await page.waitForTimeout(900);
 const pos = await page.evaluate(() => { const c = document.querySelector('wordkeep-bubble').shadowRoot.querySelector('.wk').getBoundingClientRect(); const s = getSelection().getRangeAt(0).getBoundingClientRect(); return { bubbleBottom: Math.round(c.bottom), bubbleTop: Math.round(c.top), selTop: Math.round(s.top), vh: innerHeight }; });
 log('edge position:', JSON.stringify(pos));
@@ -157,8 +183,8 @@ log('entries:', JSON.stringify(entries.map((e) => ({ text: e.text, tr: e.transla
 
 /* ---- 3. popup ---- */
 const popup = await ctx.newPage();
-await popup.setViewportSize({ width: 360, height: 560 });
-await popup.goto(`chrome-extension://${extId}/popup/popup.html`);
+await popup.setViewportSize({ width: 380, height: 760 });
+await popup.goto(`chrome-extension://${extId}/panel/panel.html`);
 await popup.waitForTimeout(500);
 await popup.screenshot({ path: OUT + '6-popup.png' });
 log('popup items:', await popup.locator('.item').count());

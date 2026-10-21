@@ -7,8 +7,9 @@ export const SCHEMA_VERSION = 1;
 
 export const DEFAULT_SETTINGS = Object.freeze({
   targetLang: 'tr',
+  secondaryLang: 'en', // used when the selection is already in targetLang
   bubbleEnabled: true,
-  autoTranslate: true,
+  autoTranslate: false, // false: show a trigger button; true: open the card instantly everywhere
   maxChars: 500,
 });
 

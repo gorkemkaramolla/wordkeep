@@ -1,87 +1,311 @@
 {
-  "appName": { "message": "WordKeep" },
-  "appDescription": { "message": "Save words and sentences you don't know while reading, with instant translation. Review them later." },
-  "cmdSaveSelection": { "message": "Save current selection to your word list" },
-  "ctxSave": { "message": "Save to WordKeep" },
-
-  "save": { "message": "Save" },
-  "saved": { "message": "Saved" },
-  "alreadySaved": { "message": "Already saved" },
-  "seenTimes": { "message": "seen $COUNT$×", "placeholders": { "count": { "content": "$1" } } },
-  "copy": { "message": "Copy" },
-  "copied": { "message": "Copied" },
-  "close": { "message": "Close" },
-  "translating": { "message": "Translating…" },
-  "translationUnavailable": { "message": "Translation unavailable" },
-  "selectionTooLong": { "message": "Selection too long" },
-  "cancel": { "message": "Cancel" },
-  "delete": { "message": "Delete" },
-  "edit": { "message": "Edit" },
-  "done": { "message": "Done" },
-  "search": { "message": "Search" },
-  "searchPlaceholder": { "message": "Search words…" },
-  "openManager": { "message": "Open manager" },
-  "settings": { "message": "Settings" },
-  "manager": { "message": "Word list" },
-  "words": { "message": "words" },
-  "word": { "message": "word" },
-  "sentence": { "message": "sentence" },
-  "emptyTitle": { "message": "Nothing saved yet" },
-  "emptyHint": { "message": "Select any text on a page and click Save." },
-  "noResults": { "message": "No matches" },
-  "openSource": { "message": "Open source page" },
-
-  "filterAll": { "message": "All" },
-  "filterWords": { "message": "Words" },
-  "filterSentences": { "message": "Sentences" },
-  "statusLearning": { "message": "Learning" },
-  "statusKnown": { "message": "Known" },
-  "markKnown": { "message": "Mark as known" },
-  "markLearning": { "message": "Mark as learning" },
-  "allTags": { "message": "All tags" },
-  "sortNewest": { "message": "Newest" },
-  "sortOldest": { "message": "Oldest" },
-  "sortAlpha": { "message": "A → Z" },
-  "sortSeen": { "message": "Most seen" },
-  "exportJson": { "message": "Export JSON" },
-  "exportCsv": { "message": "Export CSV" },
-  "importJson": { "message": "Import JSON" },
-  "clearAll": { "message": "Delete all" },
-  "clearAllConfirm": { "message": "Delete all $COUNT$ entries? This cannot be undone.", "placeholders": { "count": { "content": "$1" } } },
-  "deleteConfirm": { "message": "Delete $COUNT$ selected entries?", "placeholders": { "count": { "content": "$1" } } },
-  "importResult": { "message": "Imported $NEW$ new, merged $MERGED$ existing.", "placeholders": { "new": { "content": "$1" }, "merged": { "content": "$2" } } },
-  "importInvalid": { "message": "That file isn't a WordKeep export." },
-  "retranslate": { "message": "Translate again" },
-  "selectedCount": { "message": "$COUNT$ selected", "placeholders": { "count": { "content": "$1" } } },
-  "selectAll": { "message": "Select all" },
-  "entriesCount": { "message": "$COUNT$ entries", "placeholders": { "count": { "content": "$1" } } },
-
-  "colText": { "message": "Text" },
-  "colTranslation": { "message": "Translation" },
-  "colNote": { "message": "Note" },
-  "colTags": { "message": "Tags" },
-  "colSource": { "message": "Source" },
-  "colDate": { "message": "Added" },
-  "colStatus": { "message": "Status" },
-  "notePlaceholder": { "message": "Add a note…" },
-  "tagsPlaceholder": { "message": "tag1, tag2" },
-
-  "settingsGeneral": { "message": "General" },
-  "settingsTargetLang": { "message": "Translate into" },
-  "settingsTargetLangHint": { "message": "Source language is detected automatically." },
-  "settingsBubble": { "message": "Show the save bubble when text is selected" },
-  "settingsAutoTranslate": { "message": "Translate automatically in the bubble" },
-  "settingsMaxChars": { "message": "Maximum selection length" },
-  "settingsMaxCharsHint": { "message": "characters" },
-  "settingsShortcut": { "message": "Keyboard shortcut" },
-  "settingsShortcutHint": { "message": "Default: Alt+Shift+S saves the current selection. Change it in Chrome's shortcut settings." },
-  "settingsShortcutOpen": { "message": "Open shortcut settings" },
-  "settingsData": { "message": "Your data" },
-  "settingsDataHint": { "message": "Everything is stored locally in this browser. Export regularly to keep a backup." },
-  "settingsAbout": { "message": "About" },
-  "settingsPrivacy": { "message": "Only the text you choose to translate is sent to the translation service. Nothing else leaves your device." },
-  "version": { "message": "Version" },
-  "savedToast": { "message": "Saved to WordKeep" },
-  "toastSaved": { "message": "Saved" },
-  "optionSaved": { "message": "Saved" }
+  "appName": {
+    "message": "WordKeep"
+  },
+  "appDescription": {
+    "message": "Save words and sentences you don't know while reading, with instant translation. Review them later."
+  },
+  "cmdSaveSelection": {
+    "message": "Save current selection to your word list"
+  },
+  "ctxSave": {
+    "message": "Save to WordKeep"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "saved": {
+    "message": "Saved"
+  },
+  "alreadySaved": {
+    "message": "Already saved"
+  },
+  "seenTimes": {
+    "message": "seen $COUNT$×",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "copy": {
+    "message": "Copy"
+  },
+  "copied": {
+    "message": "Copied"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "translating": {
+    "message": "Translating…"
+  },
+  "translationUnavailable": {
+    "message": "Translation unavailable"
+  },
+  "selectionTooLong": {
+    "message": "Selection too long"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "delete": {
+    "message": "Delete"
+  },
+  "edit": {
+    "message": "Edit"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "searchPlaceholder": {
+    "message": "Search words…"
+  },
+  "openManager": {
+    "message": "Open manager"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "manager": {
+    "message": "Word list"
+  },
+  "words": {
+    "message": "words"
+  },
+  "word": {
+    "message": "word"
+  },
+  "sentence": {
+    "message": "sentence"
+  },
+  "emptyTitle": {
+    "message": "Nothing saved yet"
+  },
+  "emptyHint": {
+    "message": "Select any text on a page and click Save."
+  },
+  "noResults": {
+    "message": "No matches"
+  },
+  "openSource": {
+    "message": "Open source page"
+  },
+  "filterAll": {
+    "message": "All"
+  },
+  "filterWords": {
+    "message": "Words"
+  },
+  "filterSentences": {
+    "message": "Sentences"
+  },
+  "statusLearning": {
+    "message": "Learning"
+  },
+  "statusKnown": {
+    "message": "Known"
+  },
+  "markKnown": {
+    "message": "Mark as known"
+  },
+  "markLearning": {
+    "message": "Mark as learning"
+  },
+  "allTags": {
+    "message": "All tags"
+  },
+  "sortNewest": {
+    "message": "Newest"
+  },
+  "sortOldest": {
+    "message": "Oldest"
+  },
+  "sortAlpha": {
+    "message": "A → Z"
+  },
+  "sortSeen": {
+    "message": "Most seen"
+  },
+  "exportJson": {
+    "message": "Export JSON"
+  },
+  "exportCsv": {
+    "message": "Export CSV"
+  },
+  "importJson": {
+    "message": "Import JSON"
+  },
+  "clearAll": {
+    "message": "Delete all"
+  },
+  "clearAllConfirm": {
+    "message": "Delete all $COUNT$ entries? This cannot be undone.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "deleteConfirm": {
+    "message": "Delete $COUNT$ selected entries?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "importResult": {
+    "message": "Imported $NEW$ new, merged $MERGED$ existing.",
+    "placeholders": {
+      "new": {
+        "content": "$1"
+      },
+      "merged": {
+        "content": "$2"
+      }
+    }
+  },
+  "importInvalid": {
+    "message": "That file isn't a WordKeep export."
+  },
+  "retranslate": {
+    "message": "Translate again"
+  },
+  "selectedCount": {
+    "message": "$COUNT$ selected",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "entriesCount": {
+    "message": "$COUNT$ entries",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "colText": {
+    "message": "Text"
+  },
+  "colTranslation": {
+    "message": "Translation"
+  },
+  "colNote": {
+    "message": "Note"
+  },
+  "colTags": {
+    "message": "Tags"
+  },
+  "colSource": {
+    "message": "Source"
+  },
+  "colDate": {
+    "message": "Added"
+  },
+  "colStatus": {
+    "message": "Status"
+  },
+  "notePlaceholder": {
+    "message": "Add a note…"
+  },
+  "tagsPlaceholder": {
+    "message": "tag1, tag2"
+  },
+  "settingsGeneral": {
+    "message": "General"
+  },
+  "settingsTargetLang": {
+    "message": "Translate into"
+  },
+  "settingsTargetLangHint": {
+    "message": "Source language is detected automatically."
+  },
+  "settingsBubble": {
+    "message": "Show the save bubble when text is selected"
+  },
+  "settingsAutoTranslate": {
+    "message": "Translate every selection instantly, on every page"
+  },
+  "settingsMaxChars": {
+    "message": "Maximum selection length"
+  },
+  "settingsMaxCharsHint": {
+    "message": "characters"
+  },
+  "settingsShortcut": {
+    "message": "Keyboard shortcut"
+  },
+  "settingsShortcutHint": {
+    "message": "Alt+Shift+S saves the current selection, Alt+Shift+A toggles article mode on the page. Change them in Chrome's shortcut settings."
+  },
+  "settingsShortcutOpen": {
+    "message": "Open shortcut settings"
+  },
+  "settingsData": {
+    "message": "Your data"
+  },
+  "settingsDataHint": {
+    "message": "Everything is stored locally in this browser. Export regularly to keep a backup."
+  },
+  "settingsAbout": {
+    "message": "About"
+  },
+  "settingsPrivacy": {
+    "message": "Only the text you choose to translate is sent to the translation service. Nothing else leaves your device."
+  },
+  "version": {
+    "message": "Version"
+  },
+  "savedToast": {
+    "message": "Saved to WordKeep"
+  },
+  "toastSaved": {
+    "message": "Saved"
+  },
+  "optionSaved": {
+    "message": "Saved"
+  },
+  "cmdToggleArticleMode": {
+    "message": "Toggle article mode on this page"
+  },
+  "triggerTitle": {
+    "message": "Translate and save"
+  },
+  "articleMode": {
+    "message": "Article mode"
+  },
+  "articleModeHint": {
+    "message": "Translate every selection on this page instantly"
+  },
+  "articleModeOn": {
+    "message": "Article mode on — selections translate instantly"
+  },
+  "articleModeOff": {
+    "message": "Article mode off"
+  },
+  "articleModeUnsupported": {
+    "message": "Not available on this page"
+  },
+  "settingsAutoTranslateHint": {
+    "message": "Off: a small button appears next to the selection and the card opens when you press it. Article mode turns instant translation on for one page."
+  },
+  "settingsSecondaryLang": {
+    "message": "If the text is already in that language, translate into"
+  },
+  "settingsSecondaryLangHint": {
+    "message": "Lets you look up words in your own language too."
+  },
+  "none": {
+    "message": "None"
+  }
 }
