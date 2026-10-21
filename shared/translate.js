@@ -75,7 +75,7 @@ function runChain(text, { to, from }) {
       controllers.push(ctl);
       const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
       p.translate(text, { to, from, signal: ctl.signal }).then(
-        (r) => { clearTimeout(timer); if (!done) finish({ ...r, provider: p.id, to }); },
+        (r) => { clearTimeout(timer); if (!done) finish({ alternatives: [], ...r, provider: p.id, to }); },
         (e) => {
           clearTimeout(timer);
           pending--;

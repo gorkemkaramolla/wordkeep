@@ -113,31 +113,38 @@
     .wk:not(.show) { pointer-events: none; }
     .wk.show { opacity: 1; transform: none; visibility: visible; transition-delay: 0s; }
     .wk.measure { visibility: hidden; opacity: 0; transition: none; }
+    .head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px; }
     .src {
-      color: var(--fg-2); font-size: 13px; line-height: 1.4; letter-spacing: -0.003em; padding: 0 2px;
+      color: var(--fg-2); font-size: 13px; line-height: 1.4; letter-spacing: -0.003em; min-width: 0;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
     }
+    .alts { margin-top: 5px; padding: 0 2px; color: var(--fg-2); font-size: 13.5px; line-height: 1.45; letter-spacing: -0.003em; overflow-wrap: anywhere; }
+    .alts span + span::before { content: '·'; color: var(--fg-3); margin: 0 6px; }
     .wk.word .src { font-size: 13px; }
     .src, .tr { font-family: var(--page-font); }
     .tr { margin-top: 6px; padding: 0 2px; overflow-wrap: anywhere; max-height: min(42vh, 320px); overflow: auto; overscroll-behavior: contain; }
-    .wk.word .tr { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+    .wk.word .tr { font-size: 19px; font-weight: 600; letter-spacing: -0.018em; line-height: 1.25; }
     .wk.sentence .tr { font-size: 15px; font-weight: 400; letter-spacing: -0.008em; line-height: 1.5; }
     .tr.muted, .tr.pending { color: var(--fg-2) !important; font-size: 14px !important; font-weight: 500 !important; letter-spacing: -0.006em !important; line-height: 1.4 !important; }
     .tr.pending { color: var(--fg-3) !important; }
     .tr.pending::after { content: ""; display: inline-block; width: 1em; text-align: left; animation: dots 1.2s steps(4, end) infinite; }
     @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
     .row { display: flex; align-items: center; gap: 4px; margin-top: 12px; }
-    .lang { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-3); white-space: nowrap; margin-right: 8px; padding-left: 2px; font-variant-numeric: tabular-nums; }
+    .lang { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--fg-3); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
     .chip { font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--chip-fg); background: var(--chip); border-radius: 999px; padding: 4px 9px; white-space: nowrap; margin-right: 4px; }
     .spacer { flex: 1; }
     button { all: unset; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: 600 14px/1 ${FONT}; letter-spacing: -0.006em; -webkit-user-select: none; user-select: none;
       transition: background 100ms cubic-bezier(0.22, 1, 0.36, 1), color 100ms, transform 100ms cubic-bezier(0.22, 1, 0.36, 1); }
     button:focus-visible { box-shadow: 0 0 0 3.5px rgba(0, 122, 255, 0.4); }
     button:active { transform: scale(0.96); transition-duration: 60ms; }
-    .save { background: var(--accent); color: #fff; height: 34px; padding: 0 16px; min-width: 88px; border-radius: 9px; margin-left: 6px; white-space: nowrap; }
+    .save { background: var(--accent); color: #fff; height: 34px; padding: 0 10px 0 9px; border-radius: 999px; margin-left: 6px; gap: 3px; white-space: nowrap; }
     .save:hover { background: var(--accent-hover); }
     .save:active { background: var(--accent-press); }
     .save[disabled] { cursor: default; background: var(--green); transform: none; }
+    .save .mark { width: 18px; height: 18px; display: block; }
+    .save .state { width: 14px; height: 14px; display: block; stroke: currentColor; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .save.busy .state { animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .icon { width: 32px; height: 32px; border-radius: 50%; color: var(--fg-2); }
     .icon:hover { background: var(--fill); color: var(--fg); }
     .icon:active { background: var(--fill-2); transform: scale(0.92); }
@@ -163,10 +170,13 @@
 
   const ICON_COPY = '<svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
   const ICON_CLOSE = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-  const ICON_CHECK = '<svg viewBox="0 0 24 24" width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round"><path d="M20 6 9 17l-5-5"/></svg>';
   const ICON_MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
+  const ICON_MARK_SMALL = '<svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l3.2 12L12 9.5l4.8 8.5L20 6"/></svg>';
+  const ICON_PLUS = '<svg class="state" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+  const ICON_SPIN = '<svg class="state" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></svg>';
+  const ICON_DONE = '<svg class="state" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>';
 
-  let host, root, card, trigger, srcEl, trEl, chipEl, langEl, saveBtn, copyBtn, toastEl;
+  let host, root, card, trigger, srcEl, trEl, altsEl, chipEl, langEl, saveBtn, copyBtn, toastEl;
 
   function ensureUI() {
     if (host) return;
@@ -187,19 +197,23 @@
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-label', 'WordKeep');
 
+    const head = document.createElement('div'); head.className = 'head';
     srcEl = document.createElement('div'); srcEl.className = 'src';
-    trEl = document.createElement('div'); trEl.className = 'tr';
-    const row = document.createElement('div'); row.className = 'row';
     langEl = document.createElement('span'); langEl.className = 'lang'; langEl.hidden = true;
+    head.append(srcEl, langEl);
+    trEl = document.createElement('div'); trEl.className = 'tr';
+    altsEl = document.createElement('div'); altsEl.className = 'alts'; altsEl.hidden = true;
+    const row = document.createElement('div'); row.className = 'row';
     chipEl = document.createElement('span'); chipEl.className = 'chip'; chipEl.hidden = true;
     const spacer = document.createElement('span'); spacer.className = 'spacer';
     copyBtn = iconButton(ICON_COPY, t('copy'));
     const closeBtn = iconButton(ICON_CLOSE, t('close'));
     saveBtn = document.createElement('button');
     saveBtn.className = 'save';
-    saveBtn.textContent = t('save');
-    row.append(langEl, chipEl, spacer, copyBtn, closeBtn, saveBtn);
-    card.append(srcEl, trEl, row);
+    saveBtn.type = 'button';
+    setSaveState('idle');
+    row.append(chipEl, spacer, copyBtn, closeBtn, saveBtn);
+    card.append(head, trEl, altsEl, row);
 
     toastEl = document.createElement('div');
     toastEl.className = 'toast material';
@@ -218,6 +232,15 @@
     copyBtn.addEventListener('click', onCopy);
     closeBtn.addEventListener('click', hideAll);
     card.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideAll(); });
+  }
+
+  function setSaveState(state) {
+    const label = state === 'done' ? t('saved') : t('save');
+    saveBtn.innerHTML = ICON_MARK_SMALL + (state === 'busy' ? ICON_SPIN : state === 'done' ? ICON_DONE : ICON_PLUS); // static markup
+    saveBtn.classList.toggle('busy', state === 'busy');
+    saveBtn.disabled = state !== 'idle';
+    saveBtn.title = label;
+    saveBtn.setAttribute('aria-label', label);
   }
 
   function iconButton(svg, label) {
@@ -249,6 +272,7 @@
     card.classList.remove('show');
     placeTrigger();
     trigger.classList.add('show');
+    scheduleRecheck();
   }
 
   function openCard() {
@@ -265,8 +289,9 @@
     srcEl.title = text;
     chipEl.hidden = true;
     langEl.hidden = true;
-    saveBtn.disabled = false;
-    saveBtn.textContent = t('save');
+    altsEl.hidden = true;
+    altsEl.replaceChildren();
+    setSaveState('idle');
 
     setTranslation(t('translating'), 'pending');
     clearTimeout(translateTimer);
@@ -279,6 +304,11 @@
         const from = (r.data.detectedLang || '').toUpperCase(), to = (r.data.to || '').toUpperCase();
         langEl.textContent = from && to ? `${from} → ${to}` : to;
         langEl.hidden = !to;
+        const alts = (current.type === 'word' && Array.isArray(r.data.alternatives) ? r.data.alternatives : []).slice(0, 4);
+        if (alts.length) {
+          altsEl.replaceChildren(...alts.map((a) => { const sp = document.createElement('span'); sp.textContent = a; return sp; }));
+          altsEl.hidden = false;
+        }
       } else {
         setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
       }
@@ -298,6 +328,7 @@
 
     placeCard();
     card.classList.add('show');
+    scheduleRecheck();
   }
 
   function setTranslation(text, mode) {
@@ -307,20 +338,56 @@
 
   const PAD = 10;
 
+  /** True when a floating layer that is not part of the selected text sits at (x, y). */
+  function obstacleAt(x, y) {
+    let stack;
+    try { stack = document.elementsFromPoint(x, y); } catch { return false; }
+    const anchor = current?.anchorEl;
+    for (const el of stack) {
+      if (el === host) continue;
+      if (el === document.documentElement || el === document.body) return false;
+      let n = el;
+      while (n && n !== document.body && n !== document.documentElement) {
+        const pos = getComputedStyle(n).position;
+        if (pos === 'fixed' || pos === 'absolute' || pos === 'sticky') return !(anchor && n.contains(anchor));
+        n = n.parentElement;
+      }
+      return false; // ordinary flow content (the page text itself)
+    }
+    return false;
+  }
+  const rectBlocked = (left, top, w, h) => {
+    const i = Math.min(6, w / 4, h / 4);
+    const pts = [[left + w / 2, top + h / 2], [left + i, top + i], [left + w - i, top + i], [left + i, top + h - i], [left + w - i, top + h - i]];
+    return pts.some(([x, y]) => x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight && obstacleAt(x, y));
+  };
+
+  let recheckTimers = [];
+  function scheduleRecheck() {
+    // Other extensions and sites (e.g. "Ask ChatGPT") show their own bubble a moment after
+    // mouseup; look again so we can step out of their way.
+    recheckTimers.forEach(clearTimeout);
+    recheckTimers = [180, 480].map((ms) => setTimeout(() => { if (current) (cardOpen ? placeCard() : placeTrigger()); }, ms));
+  }
+
   function placeTrigger() {
     if (!current) return;
     const f = current.focus || { x: current.endRect.right, top: current.endRect.top, bottom: current.endRect.bottom, side: 'right' };
     const size = 32, gap = 6;
-    let left, top, originX, originY;
-    if (f.side === 'left') { left = f.x - size - gap; top = f.top - size - 2; originX = '100%'; originY = '100%'; }
-    else if (f.side === 'above') { left = f.x - size / 2; top = f.top - size - gap; originX = '50%'; originY = '100%'; }
-    else if (f.side === 'below') { left = f.x - size / 2; top = f.bottom + gap; originX = '50%'; originY = '0%'; }
-    else { left = f.x + gap; top = f.top - size - 2; originX = '0%'; originY = '100%'; }
-    // keep it on screen; when flipping, grow from the side that still touches the text
-    if (left + size > window.innerWidth - PAD) { left = f.x - size - gap; originX = '100%'; }
-    if (left < PAD) { left = f.x + gap; originX = '0%'; }
-    if (top < PAD) { top = f.bottom + gap; originY = '0%'; }
-    if (top + size > window.innerHeight - PAD) { top = f.top - size - gap; originY = '100%'; }
+    const cy = (f.top + f.bottom) / 2;
+    const horiz = (side) => (side === 'left'
+      ? [[f.x - size - gap, f.top - size - 2, '100%', '100%'], [f.x - size - gap, cy - size / 2, '100%', '50%'], [f.x - size - gap, f.bottom + 2, '100%', '0%']]
+      : [[f.x + gap, f.top - size - 2, '0%', '100%'], [f.x + gap, cy - size / 2, '0%', '50%'], [f.x + gap, f.bottom + 2, '0%', '0%']]);
+    const vert = (side) => (side === 'above'
+      ? [[f.x - size / 2, f.top - size - gap, '50%', '100%'], [f.x + gap, f.top - size - gap, '0%', '100%']]
+      : [[f.x - size / 2, f.bottom + gap, '50%', '0%'], [f.x + gap, f.bottom + gap, '0%', '0%']]);
+    let cands;
+    if (f.side === 'above' || f.side === 'below') cands = [...vert(f.side), ...vert(f.side === 'above' ? 'below' : 'above')];
+    else cands = [...horiz(f.side), ...horiz(f.side === 'left' ? 'right' : 'left'), [f.x - size / 2, f.top - size - gap, '50%', '100%'], [f.x - size / 2, f.bottom + gap, '50%', '0%']];
+    const onScreen = ([l, tp]) => l >= PAD && tp >= PAD && l + size <= window.innerWidth - PAD && tp + size <= window.innerHeight - PAD;
+    let pick = cands.find((c) => onScreen(c) && !rectBlocked(c[0], c[1], size, size))
+      || cands.find(onScreen) || cands[0];
+    let [left, top, originX, originY] = pick;
     left = Math.max(PAD, Math.min(left, window.innerWidth - size - PAD));
     top = Math.max(PAD, Math.min(top, window.innerHeight - size - PAD));
     trigger.style.setProperty('--origin', `${originX} ${originY}`);
@@ -335,14 +402,19 @@
     const w = card.offsetWidth, h = card.offsetHeight;
     card.classList.remove('measure');
     const gap = 10;
-    let top = rect.top - h - gap; // above by default: the text below stays selectable
-    if (top < PAD) top = rect.bottom + gap;
-    if (top + h > window.innerHeight - PAD) top = Math.max(PAD, Math.min(rect.top - h - gap, window.innerHeight - h - PAD));
     let left = rect.left + rect.width / 2 - w / 2;
     left = Math.max(PAD, Math.min(left, window.innerWidth - w - PAD));
-    const below = top >= rect.bottom;
+    const above = rect.top - h - gap, below = rect.bottom + gap;
+    const fitsAbove = above >= PAD, fitsBelow = below + h <= window.innerHeight - PAD;
+    let top;
+    if (fitsAbove && !rectBlocked(left, above, w, h)) top = above; // above by default: the text below stays selectable
+    else if (fitsBelow && !rectBlocked(left, below, w, h)) top = below;
+    else if (fitsAbove) top = above;
+    else if (fitsBelow) top = below;
+    else top = Math.max(PAD, Math.min(above, window.innerHeight - h - PAD));
+    const isBelow = top >= rect.bottom;
     const anchorX = Math.max(14, Math.min(w - 14, rect.left + rect.width / 2 - left));
-    card.style.setProperty('--origin', `${Math.round(anchorX)}px ${below ? '0%' : '100%'}`);
+    card.style.setProperty('--origin', `${Math.round(anchorX)}px ${isBelow ? '0%' : '100%'}`);
     card.style.top = `${Math.round(top)}px`;
     card.style.left = `${Math.round(left)}px`;
   }
@@ -350,6 +422,7 @@
   function hideAll() {
     if (!host) return;
     seq++;
+    recheckTimers.forEach(clearTimeout);
     clearTimeout(translateTimer);
     clearTimeout(hideTimer);
     card.classList.remove('show');
@@ -361,21 +434,17 @@
   async function onSave() {
     if (!current || saveBtn.disabled) return;
     const snapshot = current;
-    saveBtn.disabled = true;
-    saveBtn.textContent = '…';
+    setSaveState('busy');
     const r = await send({ type: 'SAVE', text: snapshot.text, translation: snapshot.translation, context: snapshot.context, ...pageMeta() });
     if (current !== snapshot) return;
     if (!r.ok) {
-      saveBtn.disabled = false;
-      saveBtn.textContent = t('save');
+      setSaveState('idle');
       setTranslation(r.code === 'too_long' ? t('selectionTooLong') : t('translationUnavailable'), 'muted');
       return;
     }
     const { entry, deduped } = r.data;
     if (entry.translation && !snapshot.translation) setTranslation(entry.translation);
-    saveBtn.replaceChildren();
-    saveBtn.insertAdjacentHTML('afterbegin', ICON_CHECK);
-    saveBtn.append(document.createTextNode(' ' + t('saved')));
+    setSaveState('done');
     if (deduped) {
       chipEl.textContent = `${t('alreadySaved')} · ${t('seenTimes', entry.seenCount)}`;
       chipEl.hidden = false;
@@ -565,7 +634,9 @@
     const focus = focusPoint(sel, rects.length ? rects : [rect]);
     let theme = null;
     if (settings.adaptiveTheme) { try { theme = detectTheme(range); } catch { theme = null; } }
-    return { text, rect, endRect, focus, theme, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
+    const anchorNode = range.commonAncestorContainer;
+    const anchorEl = anchorNode.nodeType === 1 ? anchorNode : anchorNode.parentElement;
+    return { text, rect, endRect, focus, theme, anchorEl, context: extractContext(range, text), type: wordCount(text) <= 2 ? 'word' : 'sentence' };
   }
 
   /**

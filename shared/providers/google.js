@@ -8,7 +8,8 @@ export async function translate(text, { to, from = 'auto', signal } = {}) {
   url.searchParams.set('client', 'gtx');
   url.searchParams.set('sl', from);
   url.searchParams.set('tl', to);
-  url.searchParams.set('dt', 't');
+  url.searchParams.append('dt', 't');
+  url.searchParams.append('dt', 'bd'); // dictionary entries: alternative meanings for single words
   url.searchParams.set('q', text);
 
   const res = await fetch(url, { signal });
@@ -17,5 +18,17 @@ export async function translate(text, { to, from = 'auto', signal } = {}) {
   const segments = Array.isArray(json?.[0]) ? json[0] : [];
   const translation = segments.map((s) => (Array.isArray(s) ? s[0] : '')).filter(Boolean).join('').trim();
   if (!translation) throw new Error('google empty');
-  return { translation, detectedLang: typeof json?.[2] === 'string' ? json[2] : '' };
+  const alternatives = [];
+  if (Array.isArray(json?.[1])) {
+    const seen = new Set([translation.toLowerCase()]);
+    for (const entry of json[1]) {
+      for (const term of Array.isArray(entry?.[1]) ? entry[1] : []) {
+        const t = String(term).trim();
+        if (t && !seen.has(t.toLowerCase())) { seen.add(t.toLowerCase()); alternatives.push(t); }
+        if (alternatives.length >= 5) break;
+      }
+      if (alternatives.length >= 5) break;
+    }
+  }
+  return { translation, detectedLang: typeof json?.[2] === 'string' ? json[2] : '', alternatives };
 }

@@ -23,6 +23,8 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="theme
 <div id="darkbox" style="background:#0f172a;color:#e2e8f0;padding:24px;border-radius:12px;font-family:Georgia,serif"><p id="p4">Inside this dark panel the card should turn dark and borrow the page's violet accent and serif font.</p><a href="#">a violet link</a></div>
 <p id="ar" dir="rtl" lang="ar" style="font-size:18px">هذه جملة عربية للاختبار تُكتب من اليمين إلى اليسار.</p>
 <textarea id="ta" rows="3" cols="60">Selecting text inside this textarea must not show the bubble.</textarea>
+<p id="p5">Some sites show their own bubble after you select text, like asking an assistant; ours must step aside.</p>
+<script>document.addEventListener('mouseup',()=>setTimeout(()=>{const s=getSelection();if(s.isCollapsed||!s.toString().includes('assistant'))return;const r=s.getRangeAt(0).getBoundingClientRect();let b=document.getElementById('rival');if(!b){b=document.createElement('div');b.id='rival';b.textContent='Ask assistant';b.style.cssText='position:fixed;z-index:9999;background:#333;color:#fff;padding:6px 10px;border-radius:8px;font:13px sans-serif';document.body.appendChild(b);}b.style.left=(r.right-20)+'px';b.style.top=(r.top-40)+'px';},100));document.addEventListener('mousedown',()=>document.getElementById('rival')?.remove());</script>
 <p id="p3" style="margin-top:900px">Bottom paragraph: the bubble must flip above this selection near the viewport edge.</p>
 </body></html>`;
 
@@ -191,6 +193,16 @@ await selectWord('#ar', 'عربية'); await triggerBtn.waitFor({ state: 'visibl
 { const tb = await triggerBtn.boundingBox(); const k = await page.evaluate(() => { const r = getSelection().getRangeAt(0).getBoundingClientRect(); return { l: r.left, r: r.right }; }); log('RTL forward   -> trigger left of selection:', tb.x + tb.width / 2 < k.l, JSON.stringify({ t: Math.round(tb.x + tb.width / 2), l: Math.round(k.l), r: Math.round(k.r) })); }
 await page.screenshot({ path: OUT + '0b-trigger-rtl.png' });
 await page.keyboard.press('Escape');
+
+// collision: a rival bubble appears 100 ms after mouseup where our trigger would sit
+{
+  const d2 = await drag('#p5', 'assistant', false);
+  await page.waitForTimeout(600);
+  const r = await page.evaluate(() => { const a = document.getElementById('rival').getBoundingClientRect(); const t = document.querySelector('wordkeep-bubble').shadowRoot.querySelector('.trigger').getBoundingClientRect(); const overlap = !(t.right < a.left || t.left > a.right || t.bottom < a.top || t.top > a.bottom); return { overlap, rival: [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)], trigger: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)] }; });
+  log('rival bubble -> trigger moved out of the way:', !r.overlap, JSON.stringify(r));
+  await page.screenshot({ path: OUT + '0c-trigger-rival.png' });
+  await page.keyboard.press('Escape');
+}
 
 // page-aware theme: dark section with a violet theme-color
 await openCard('#p4', 'borrow');
