@@ -3,9 +3,10 @@
 import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
 import { fetchEnrichment } from './shared/enrich.js';
-import { clean, cleanLines, truncate } from './shared/util.js';
+import { clean, cleanLines, truncate, uuid } from './shared/util.js';
 import { createScheduler, GRADE } from './shared/learn/fsrs.js';
 import { formsOf } from './shared/learn/forms.js';
+import { modelForLang, modelForScript } from './shared/ocrlang.js';
 import { passEligible, peekCounts } from './shared/learn/session.js';
 
 const MENU_ID = 'wk-save';
@@ -19,7 +20,7 @@ async function injectIntoOpenTabs() {
 
 // same split as the manifest: the selection UI in every frame, highlights in the top frame only
 const injectInto = (tabId) => Promise.all([
-  chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] }).catch(() => {}),
+  chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js', 'videotext.js'] }).catch(() => {}),
   chrome.scripting.executeScript({ target: { tabId }, files: ['highlight.js'] }).catch(() => {}),
 ]);
 
@@ -189,11 +190,70 @@ const handlers = {
     return { recorded: true, srs };
   },
 
+  /** Text in a paused video frame. No image: the frame is read from a screenshot of the tab. */
+  async VIDEO_OCR({ image, crop, vw }, sender) {
+    if (!image) {
+      if (!sender.tab || sender.frameId !== 0) throw new Error('no frame');
+      image = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' });
+    }
+    await ensureOcrDocument();
+    return readFrame({ image, crop, vw });
+  },
+
   async OPEN_OPTIONS() {
     await chrome.runtime.openOptionsPage();
     return true;
   },
 };
+
+const ocr = async (msg) => {
+  const res = await chrome.runtime.sendMessage(msg);
+  if (!res?.ok) throw new Error(res?.error || 'ocr failed');
+  return res.data;
+};
+
+/**
+ * Read a frame in whatever language it is written in. The bundled English model reads any
+ * Latin-script text well enough to name its language; other scripts come out as low-confidence
+ * noise, so their script is detected instead. Then the frame is read again with that
+ * language's model (downloaded once). A failed second pass keeps the first result.
+ */
+async function readFrame(frame) {
+  const job = uuid();
+  let best = await ocr({ type: 'OCR_RUN', job, ...frame, model: 'eng' });
+  let model = 'eng';
+  try {
+    let next = null;
+    if (best.confidence >= 60) next = await detectModel(best.text);
+    else if (best.words >= 3) next = modelForScript((await ocr({ type: 'OCR_SCRIPT', job })).script);
+    for (let pass = 0; next && next !== model && pass < 2; pass++) {
+      const r = await ocr({ type: 'OCR_RUN', job, model: next });
+      if (!r.paragraphs.length) break;
+      best = r;
+      model = next;
+      next = await detectModel(r.text); // e.g. a Cyrillic frame read as Russian turns out to be Ukrainian
+    }
+  } catch (e) {
+    console.warn('[WordKeep] video text: language pass failed', e);
+  }
+  return { paragraphs: best.paragraphs, model };
+}
+
+async function detectModel(text) {
+  if (text.replace(/\s/g, '').length < 12) return null; // too little text to tell
+  const { isReliable, languages } = await chrome.i18n.detectLanguage(text);
+  const top = languages?.[0];
+  return top && (isReliable || top.percentage >= 70) ? modelForLang(top.language) : null;
+}
+
+async function ensureOcrDocument() {
+  if (await chrome.offscreen.hasDocument()) return;
+  try {
+    await chrome.offscreen.createDocument({ url: 'offscreen/ocr.html', reasons: ['WORKERS'], justification: 'Read text in paused video frames' });
+  } catch (e) {
+    if (!/single offscreen/i.test(e?.message || '')) throw e; // a parallel call created it first
+  }
+}
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   const fn = msg && handlers[msg.type];

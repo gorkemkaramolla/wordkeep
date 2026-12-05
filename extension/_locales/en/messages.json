@@ -358,5 +358,20 @@
   "localeCode": {
     "message": "en",
     "description": "BCP 47 code of this translation; used for date and number formatting."
+  },
+  "videoTextShow": {
+    "message": "Select text"
+  },
+  "videoTextHide": {
+    "message": "Hide text"
+  },
+  "videoTextReading": {
+    "message": "Reading text…"
+  },
+  "videoTextNone": {
+    "message": "No text found"
+  },
+  "videoTextError": {
+    "message": "Can't read this video"
   }
 }

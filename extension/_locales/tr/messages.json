@@ -358,5 +358,20 @@
   "localeCode": {
     "message": "tr",
     "description": "BCP 47 code of this translation; used for date and number formatting."
+  },
+  "videoTextShow": {
+    "message": "Metni seç"
+  },
+  "videoTextHide": {
+    "message": "Metni gizle"
+  },
+  "videoTextReading": {
+    "message": "Metin okunuyor…"
+  },
+  "videoTextNone": {
+    "message": "Metin bulunamadı"
+  },
+  "videoTextError": {
+    "message": "Bu video okunamıyor"
   }
 }
