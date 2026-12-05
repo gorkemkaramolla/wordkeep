@@ -1,30 +1,29 @@
 // Single source of truth for persisted data. Used by the service worker and the
 // extension pages directly (they share chrome.storage.local).
 import { uuid, clean, normalize, classify, parseTags } from './util.js';
-import { guessLang } from './enrich.js';
-import { dayKey } from './learn/session.js';
 
 export const KEYS = Object.freeze({
   entries: 'wk_entries',
   settings: 'wk_settings',
   meta: 'wk_meta',
-  reviews: 'wk_reviews', // append-only review log (capped), for stats and future parameter fitting
-  stats: 'wk_stats', // per-day aggregates
-  enrichQueue: 'wk_enrich_queue',
 });
 export const SCHEMA_VERSION = 2;
-const REVIEW_LOG_MAX = 20000;
-const STATS_DAYS_MAX = 400;
+
+// translate into the language the browser is shown in; 'zh-TW' keeps its region, others do not
+const UI_LANG = (() => {
+  const ui = chrome.i18n?.getUILanguage?.() || 'en';
+  if (/^zh\b/i.test(ui)) return /tw|hk|hant/i.test(ui) ? 'zh-TW' : 'zh-CN';
+  return ui.split('-')[0].toLowerCase();
+})();
 
 export const DEFAULT_SETTINGS = Object.freeze({
-  targetLang: 'tr',
-  secondaryLang: 'en', // used when the selection is already in targetLang
+  targetLang: UI_LANG,
+  secondaryLang: UI_LANG === 'en' ? 'es' : 'en', // used when the selection is already in targetLang
   bubbleEnabled: true,
   adaptiveTheme: true, // card takes the page's background, accent and font
   autoTranslate: false, // false: show a trigger button; true: open the card instantly everywhere
   highlightSaved: true, // mark saved words on the pages you read
   maxChars: 500,
-  retention: 0.9, // target recall probability for the memory model
 });
 
 const area = chrome.storage.local;
@@ -131,7 +130,7 @@ export async function upsert(input) {
   });
 }
 
-/** touch: false keeps updatedAt (background enrichment must not reorder the recent list). */
+/** touch: false keeps updatedAt, so the edit does not reorder the recent list. */
 export async function update(id, patch, { touch = true } = {}) {
   return serialized(async () => {
     const all = await getAll();
@@ -180,93 +179,6 @@ export async function search(q) {
   );
 }
 
-/* ---------- review outcomes ---------- */
-
-/**
- * Persist review outcomes in one write per key.
- * results: [{ entryId, srs, grade, kind, ms, r, isNew, correct }]
- */
-export async function recordReviews(results, now = Date.now()) {
-  if (!results.length) return;
-  return serialized(async () => {
-    const [all, log, stats] = await Promise.all([getAll(), getReviews(), getStats()]);
-    const byId = new Map(all.map((e, i) => [e.id, i]));
-    const day = dayKey(now);
-    const agg = stats.days[day] || { reviews: 0, correct: 0, newLearned: 0, ms: 0 };
-    for (const r of results) {
-      const i = byId.get(r.entryId);
-      if (i === undefined) continue;
-      all[i] = { ...all[i], srs: r.srs };
-      log.push({ id: r.entryId, t: now, g: r.grade, k: r.kind, ms: Math.round(r.ms || 0), r: Math.round((r.r ?? 0) * 1000) / 1000, s: r.srs?.s });
-      agg.reviews += 1;
-      if (r.correct) agg.correct += 1;
-      if (r.isNew) agg.newLearned += 1;
-      agg.ms += Math.min(Math.round(r.ms || 0), 120000);
-    }
-    stats.days[day] = agg;
-    const keys = Object.keys(stats.days).sort();
-    for (const k of keys.slice(0, Math.max(0, keys.length - STATS_DAYS_MAX))) delete stats.days[k];
-    await set({
-      [KEYS.entries]: all,
-      [KEYS.reviews]: log.slice(-REVIEW_LOG_MAX),
-      [KEYS.stats]: stats,
-    });
-  });
-}
-
-export async function getReviews() {
-  const v = await get(KEYS.reviews);
-  return Array.isArray(v) ? v : [];
-}
-
-export async function getStats() {
-  const v = await get(KEYS.stats);
-  return v && typeof v === 'object' && v.days ? v : { days: {} };
-}
-
-/** Looked up again while reading: it was not known, so it is due again now. */
-export async function markDueNow(id, now = Date.now()) {
-  return serialized(async () => {
-    const all = await getAll();
-    const i = all.findIndex((e) => e.id === id);
-    if (i === -1 || !all[i].srs) return null;
-    all[i] = { ...all[i], srs: { ...all[i].srs, due: Math.min(all[i].srs.due, now) } };
-    await set({ [KEYS.entries]: all });
-    return all[i];
-  });
-}
-
-export async function resetProgress(ids) {
-  const drop = new Set(Array.isArray(ids) ? ids : [ids]);
-  return serialized(async () => {
-    const all = await getAll();
-    await set({ [KEYS.entries]: all.map((e) => (drop.has(e.id) ? { ...e, srs: null } : e)) });
-  });
-}
-
-/* ---------- enrichment queue ---------- */
-
-export async function enqueueEnrich(ids) {
-  if (!ids.length) return;
-  return serialized(async () => {
-    const q = (await get(KEYS.enrichQueue)) || [];
-    const next = [...new Set([...q, ...ids])];
-    await set({ [KEYS.enrichQueue]: next });
-  });
-}
-
-export async function peekEnrich() {
-  const q = (await get(KEYS.enrichQueue)) || [];
-  return q[0] || null;
-}
-
-export async function dropEnrich(id) {
-  return serialized(async () => {
-    const q = (await get(KEYS.enrichQueue)) || [];
-    await set({ [KEYS.enrichQueue]: q.filter((x) => x !== id) });
-  });
-}
-
 /* ---------- import / export ---------- */
 
 export async function exportJSON() {
@@ -275,8 +187,6 @@ export async function exportJSON() {
     schemaVersion: SCHEMA_VERSION,
     exportedAt: new Date().toISOString(),
     entries: await getAll(),
-    reviews: await getReviews(),
-    stats: await getStats(),
   };
 }
 
@@ -334,7 +244,17 @@ function pickKnownFields(raw) {
 
 /* ---------- migrations ---------- */
 
-/** Returns the ids of entries that still need enrichment after migrating. */
+/** Cheap guess used only when no detection is available (old entries). */
+function guessLang(text) {
+  if (/[çğıöşüİ]/i.test(text)) return 'tr';
+  if (/[\u0600-\u06ff]/.test(text)) return 'ar';
+  if (/[\u3040-\u30ff]/.test(text)) return 'ja';
+  if (/[\uac00-\ud7af]/.test(text)) return 'ko';
+  if (/[\u4e00-\u9fff]/.test(text)) return 'zh';
+  if (/[\u0400-\u04ff]/.test(text)) return 'ru';
+  return 'en';
+}
+
 export async function migrate() {
   return serialized(async () => {
     const meta = (await get(KEYS.meta)) || {};
@@ -342,7 +262,7 @@ export async function migrate() {
     const settings = await getSettings();
     let all = await getAll();
     if (from < 2) {
-      // v1 -> v2: languages, enrichment slot, srs normalised
+      // v1 -> v2: languages recorded per entry
       all = all.map((e) => {
         const srcLang = e.srcLang || guessLang(e.text);
         const dstLang = e.dstLang || (srcLang === settings.targetLang ? settings.secondaryLang : settings.targetLang);
@@ -352,7 +272,6 @@ export async function migrate() {
     if (from < SCHEMA_VERSION) {
       await set({ [KEYS.meta]: { schemaVersion: SCHEMA_VERSION }, [KEYS.settings]: settings, [KEYS.entries]: all });
     }
-    return all.filter((e) => e.type === 'word' && !e.info).map((e) => e.id);
   });
 }
 

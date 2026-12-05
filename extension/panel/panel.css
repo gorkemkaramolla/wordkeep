@@ -12,13 +12,6 @@ body { min-width: 300px; display: flex; flex-direction: column; background: var(
 .icon-btn { width: 32px; height: 32px; }
 .icon-btn svg { width: 18px; height: 18px; }
 
-/* memory strength bars on list items */
-.bars { display: inline-flex; gap: 2px; align-items: flex-end; height: 10px; }
-.bars i { width: 3px; border-radius: 1px; background: var(--fill); }
-.bars i:nth-child(1) { height: 4px; } .bars i:nth-child(2) { height: 6px; } .bars i:nth-child(3) { height: 8px; } .bars i:nth-child(4) { height: 10px; }
-.bars[data-n="1"] i:nth-child(-n+1), .bars[data-n="2"] i:nth-child(-n+2), .bars[data-n="3"] i:nth-child(-n+3), .bars[data-n="4"] i:nth-child(-n+4) { background: var(--green); }
-.bars[data-n="1"] i:nth-child(1) { background: #ff9500; }
-
 /* article mode card */
 .mode { display: flex; align-items: center; gap: 12px; margin: 0 12px 10px; padding: 12px 14px; }
 .mode-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); display: grid; place-content: center; flex: none; transition: background var(--t), color var(--t); }

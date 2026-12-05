@@ -1,12 +1,12 @@
 # WordKeep
 
-Save the English words and sentences you don't know while reading, with an instant
-translation, and review them later. Chrome extension, Manifest V3, no build step.
+Translate the words and sentences you meet while reading, and save the ones you want
+to keep. Chrome extension, Manifest V3, no build step.
 
 ## Install (developer mode)
 
 1. Open `chrome://extensions`, turn on **Developer mode** (top right).
-2. **Load unpacked** → pick this folder.
+2. **Load unpacked** → pick the `extension/` folder.
 3. Pin WordKeep from the puzzle-piece menu.
 
 ## Use
@@ -23,21 +23,11 @@ translation, and review them later. Chrome extension, Manifest V3, no build step
 - Click the toolbar icon to open the **side panel** with your recent words and search;
   **Open manager** gives the full table with filters, tags, notes, export/import.
 - Saved words are **marked on the pages you read** with a dotted underline; hover one to see
-  its meaning and the sentence you saved it from. Words due for review are tinted, so you can
-  test yourself before you peek. Code, text fields and editors are left alone. Turn it off in Settings.
+  its meaning and the sentence you saved it from. Words you mark as known are no longer
+  marked. Code, text fields and editors are left alone. Turn it off in Settings.
 - If the selected text is already in your target language it is translated into the
-  secondary language instead (default: Turkish → English), so you can look up words in
+  secondary language instead (the target defaults to your browser's language), so you can look up words in
   your own language too.
-
-## Learn what you saved
-
-Each saved word keeps the sentence you found it in, and is enriched in the background with
-its base form, pronunciation, definition and dictionary examples. Review happens while you
-read, with no separate quiz: a memory model (FSRS-5) tracks how well you know each word, and
-learns from what you do when a saved word shows up on a page. Peeking at its meaning means
-you did not know it; reading past a due word without peeking moves it forward a little.
-Looking a word up again also marks it as not yet known.
-Words can be exported to Anki. The design is in [docs/LEARNING.md](docs/LEARNING.md).
 
 ## Translation
 
@@ -59,27 +49,37 @@ extension/             what you load unpacked / zip for the Web Store
   background.js        service worker: message router, context menu, shortcut
   content.js           selection trigger + translation card (Shadow DOM), toast
   highlight.js         marks saved words on pages, meaning on hover (top frame)
-  shared/              storage, translate (provider chain), i18n, util, design tokens
+  shared/              storage, translate (provider chain), word forms, i18n, util, design tokens
   panel/               side panel (opens from the toolbar icon)
   options/             manager and settings page
-  shared/learn/        FSRS memory model and due-item helpers (pure, unit tested)
   _locales/{en,tr}     UI strings
   icons/               PNG icons
 scripts/make-icons.mjs icon generator
-test/unit/             node:test unit tests for the memory model and enrichment
+scripts/make-promo.mjs Web Store promo tile (store/promo-440x280.png)
+store/                 Web Store listing text, permission notes, screenshots
+test/unit/             node:test unit tests for word-form matching
 test/e2e.mjs           Playwright: selection, card, panel, manager
-test/highlight.e2e.mjs Playwright: marks, hover meaning, reviews from reading
+test/highlight.e2e.mjs Playwright: marks, hover meaning
 ```
 
 ## Test
 
 ```
 pnpm install
-pnpm test:unit       # memory model and enrichment, under a second
+pnpm test:unit       # word-form matching, under a second
 pnpm test:e2e        # drives the real extension in Chromium, ~3 min
 ```
 
-Screenshots land in `test/screenshots/`.
+Screenshots land in `test/screenshots/`; the 1280x800 ones for the Web Store in
+`store/screenshots/`.
+
+## Release
+
+```
+pnpm zip             # wordkeep-<version>.zip from extension/
+```
+
+Listing text and permission notes are in `store/`.
 
 ## Regenerate icons
 

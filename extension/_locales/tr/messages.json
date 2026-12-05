@@ -3,7 +3,7 @@
     "message": "WordKeep"
   },
   "appDescription": {
-    "message": "Okurken bilmediğin kelime ve cümleleri anında çevirisiyle kaydet. Sonra tekrar et."
+    "message": "Okurken kelime ve cümleleri anında çevir, saklamak istediklerini kaydet."
   },
   "cmdSaveSelection": {
     "message": "Seçili metni kelime listesine kaydet"
@@ -110,10 +110,10 @@
     "message": "Biliyorum"
   },
   "markKnown": {
-    "message": "Bunu biliyorum, pratikte sorma"
+    "message": "Bunu biliyorum: sayfalarda işaretleme"
   },
   "markLearning": {
-    "message": "Pratiğe geri al"
+    "message": "Sayfalarda yeniden işaretle"
   },
   "allTags": {
     "message": "Tüm etiketler"
@@ -261,7 +261,7 @@
     "message": "Hakkında"
   },
   "settingsPrivacy": {
-    "message": "Yalnızca çevirmeyi seçtiğin metin çeviri servisine gönderilir. Başka hiçbir veri cihazından çıkmaz."
+    "message": "Çevirmek için seçtiğin metin Google Çeviri'ye, Google yanıt vermezse MyMemory'ye gönderilir. Kaydettiklerin bu cihazda kalır. Hesap, analiz ve reklam yok."
   },
   "version": {
     "message": "Sürüm"
@@ -303,7 +303,7 @@
     "message": "Kaydettiğin kelimeleri okuduğun sayfalarda işaretle"
   },
   "settingsHighlightHint": {
-    "message": "Kayıtlı kelimelerin altı noktalı çizilir; anlamını görmek için üzerine gel. Tekrar zamanı gelen kelimeler renklenir, bakmadan önce kendini sınayabilirsin."
+    "message": "Kaydettiğin kelimelerin altı noktalı çizilir; üzerine gelince anlamını görürsün."
   },
   "settingsSecondaryLang": {
     "message": "Metin zaten o dildeyse şu dile çevir"
@@ -320,37 +320,8 @@
   "settingsAdaptiveHint": {
     "message": "Kart sayfanın arka planını, vurgu rengini ve yazı tipini alır; okuduğun şeyin bir parçası gibi durur."
   },
-  "strengthLabel": {
-    "message": "Hafıza gücü $N$/4",
-    "placeholders": {
-      "n": {
-        "content": "$1"
-      }
-    }
-  },
-  "stageNew": {
-    "message": "Yeni"
-  },
-  "stageLearning": {
-    "message": "Öğreniliyor"
-  },
-  "stageYoung": {
-    "message": "Tanıdık"
-  },
-  "stageMature": {
-    "message": "Güçlü"
-  },
-  "stageMastered": {
-    "message": "Öğrenildi"
-  },
-  "filterAllProgress": {
-    "message": "Tüm ilerleme"
-  },
-  "filterDue": {
-    "message": "Tekrar zamanı"
-  },
-  "resetProgress": {
-    "message": "İlerlemeyi sıfırla"
+  "filterAllStatus": {
+    "message": "Tüm durumlar"
   },
   "exportAnki": {
     "message": "Anki için dışa aktar"

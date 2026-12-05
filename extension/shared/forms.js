@@ -1,5 +1,5 @@
 // Which surface forms of a saved word to recognise on a page. Pure.
-import { normalize } from '../util.js';
+import { normalize } from './util.js';
 
 const VOWEL = /[aeiou]/;
 

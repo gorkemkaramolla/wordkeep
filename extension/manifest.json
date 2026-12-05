@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_appName__",
   "description": "__MSG_appDescription__",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon16.png",
@@ -15,12 +15,12 @@
     "contextMenus",
     "activeTab",
     "scripting",
-    "sidePanel",
-    "alarms"
+    "sidePanel"
   ],
   "host_permissions": [
     "<all_urls>",
     "https://translate.googleapis.com/*",
+    "https://clients5.google.com/*",
     "https://api.mymemory.translated.net/*"
   ],
   "background": {

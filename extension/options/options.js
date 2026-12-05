@@ -1,7 +1,6 @@
 import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
-import { formatDate, toCsv, truncate, relativeFuture } from '../shared/util.js';
-import { stageOf } from '../shared/learn/fsrs.js';
+import { formatDate, toCsv, truncate } from '../shared/util.js';
 
 localizeDocument();
 
@@ -12,7 +11,6 @@ const ICONS = {
   edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
   translate: '<svg viewBox="0 0 24 24"><path d="M5 8h10M9 4v4M7 20l5-12 5 12M9 16h6"/></svg>',
-  reset: '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
 };
 
 /* ---------- languages (curated; Google supports all of these) ---------- */
@@ -45,7 +43,7 @@ function segmented(el) {
 }
 
 const els = {
-  q: $('q'), fType: segmented($('f-type')), fStage: $('f-stage'), fTag: $('f-tag'), sort: $('sort'),
+  q: $('q'), fType: segmented($('f-type')), fStatus: $('f-status'), fTag: $('f-tag'), sort: $('sort'),
   rows: $('rows'), empty: $('empty'), noResults: $('no-results'), foot: $('foot'), navCount: $('nav-count'),
   bulk: $('bulk'), bulkCount: $('bulk-count'), checkAll: $('check-all'),
 };
@@ -62,18 +60,10 @@ const initialTab = location.hash.slice(1) === 'settings' ? 'settings' : 'manager
 /* ---------- filtering ---------- */
 function visibleEntries() {
   const q = els.q.value.trim().toLowerCase();
-  const type = els.fType.value, stage = els.fStage.value, tag = els.fTag.value;
-  const now = Date.now();
-  const stageMatch = (e) => {
-    if (!stage) return true;
-    if (stage === 'known') return e.status === 'known';
-    if (e.status === 'known') return false;
-    if (stage === 'due') return !!e.srs && e.srs.due <= now && !!e.translation;
-    return stageOf(e.srs) === stage;
-  };
+  const type = els.fType.value, status = els.fStatus.value, tag = els.fTag.value;
   let items = all.filter((e) =>
     (!type || e.type === type) &&
-    stageMatch(e) &&
+    (!status || e.status === status) &&
     (!tag || e.tags.includes(tag)) &&
     (!q || e.normalized.includes(q) || e.translation.toLowerCase().includes(q) || e.note.toLowerCase().includes(q) || e.tags.some((x) => x.includes(q))));
   switch (els.sort.value) {
@@ -181,19 +171,12 @@ function viewRow(e) {
   const date = document.createElement('span'); date.className = 'date'; date.textContent = formatDate(e.createdAt, locale);
   const statusBtn = document.createElement('button');
   statusBtn.className = 'status-btn';
-  const stage = e.status === 'known' ? 'known' : stageOf(e.srs);
-  const STAGE_KEY = { known: 'statusKnown', new: 'stageNew', learning: 'stageLearning', young: 'stageYoung', mature: 'stageMature', mastered: 'stageMastered' };
-  const badge = document.createElement('span'); badge.className = `badge stage-${stage}`; badge.textContent = t(STAGE_KEY[stage]);
+  const known = e.status === 'known';
+  const badge = document.createElement('span'); badge.className = `badge status-${known ? 'known' : 'learning'}`; badge.textContent = t(known ? 'statusKnown' : 'statusLearning');
   statusBtn.append(badge);
   statusBtn.title = e.status === 'known' ? t('markLearning') : t('markKnown');
   statusBtn.addEventListener('click', () => store.update(e.id, { status: e.status === 'known' ? 'learning' : 'known' }));
   metaCell.append(date, statusBtn);
-  if (e.srs && e.status !== 'known') {
-    const dueEl = document.createElement('span');
-    dueEl.className = 'due' + (e.srs.due <= Date.now() ? ' now' : '');
-    dueEl.textContent = e.srs.due <= Date.now() ? t('filterDue') : relativeFuture(e.srs.due, locale);
-    metaCell.append(dueEl);
-  }
 
   // actions
   const actions = cell('c-actions');
@@ -208,13 +191,7 @@ function viewRow(e) {
   ed.addEventListener('click', () => { editingId = e.id; render(); });
   const del = iconBtn('trash', t('delete'), 'danger');
   del.addEventListener('click', () => store.remove(e.id));
-  actions.append(re, ed);
-  if (e.srs) {
-    const reset = iconBtn('reset', t('resetProgress'));
-    reset.addEventListener('click', async () => { await store.resetProgress(e.id); toast(t('resetProgress') + ' ✓'); });
-    actions.append(reset);
-  }
-  actions.append(del);
+  actions.append(re, ed, del);
 
   const long = e.text.length > 140 || e.translation.length > 140;
   if (long) {
@@ -384,7 +361,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
 }
 
-for (const el of [els.q, els.fType, els.fStage, els.fTag, els.sort]) el.addEventListener('input', render);
+for (const el of [els.q, els.fType, els.fStatus, els.fTag, els.sort]) el.addEventListener('input', render);
 
 store.onEntriesChanged((entries) => { all = entries; refreshTagFilter(); render(); });
 store.onSettingsChanged(loadSettings);

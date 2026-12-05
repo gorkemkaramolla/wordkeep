@@ -3,7 +3,7 @@
     "message": "WordKeep"
   },
   "appDescription": {
-    "message": "Save words and sentences you don't know while reading, with instant translation. Review them later."
+    "message": "Translate words and sentences as you read, and save the ones you want to keep."
   },
   "cmdSaveSelection": {
     "message": "Save current selection to your word list"
@@ -110,10 +110,10 @@
     "message": "Known"
   },
   "markKnown": {
-    "message": "I know this — skip it in practice"
+    "message": "I know this: stop marking it on pages"
   },
   "markLearning": {
-    "message": "Bring back into practice"
+    "message": "Mark it on pages again"
   },
   "allTags": {
     "message": "All tags"
@@ -261,7 +261,7 @@
     "message": "About"
   },
   "settingsPrivacy": {
-    "message": "Only the text you choose to translate is sent to the translation service. Nothing else leaves your device."
+    "message": "The text you choose to translate is sent to Google Translate, or to MyMemory if Google does not answer. Your saved words stay on this device. No account, no analytics, no ads."
   },
   "version": {
     "message": "Version"
@@ -303,7 +303,7 @@
     "message": "Mark saved words on the pages you read"
   },
   "settingsHighlightHint": {
-    "message": "Saved words get a dotted underline; hover one to see what it means. Words due for review are tinted, so you can test yourself before you peek."
+    "message": "Saved words get a dotted underline; hover one to see what it means."
   },
   "settingsSecondaryLang": {
     "message": "If the text is already in that language, translate into"
@@ -320,37 +320,8 @@
   "settingsAdaptiveHint": {
     "message": "The card takes the page's background, accent color and font, so it feels like part of what you're reading."
   },
-  "strengthLabel": {
-    "message": "Memory strength $N$ of 4",
-    "placeholders": {
-      "n": {
-        "content": "$1"
-      }
-    }
-  },
-  "stageNew": {
-    "message": "New"
-  },
-  "stageLearning": {
-    "message": "Learning"
-  },
-  "stageYoung": {
-    "message": "Familiar"
-  },
-  "stageMature": {
-    "message": "Strong"
-  },
-  "stageMastered": {
-    "message": "Mastered"
-  },
-  "filterAllProgress": {
-    "message": "All progress"
-  },
-  "filterDue": {
-    "message": "Due now"
-  },
-  "resetProgress": {
-    "message": "Reset progress"
+  "filterAllStatus": {
+    "message": "Any status"
   },
   "exportAnki": {
     "message": "Export for Anki"

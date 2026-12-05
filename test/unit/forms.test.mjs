@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { inflect, formsOf } from '../../extension/shared/learn/forms.js';
+import { inflect, formsOf } from '../../extension/shared/forms.js';
 
 const has = (set, ...words) => words.every((w) => [...set].includes(w));
 

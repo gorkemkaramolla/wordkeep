@@ -2,14 +2,10 @@
 // Keep it stateless; it is torn down when idle.
 import * as store from './shared/storage.js';
 import { translate, TranslateError } from './shared/translate.js';
-import { fetchEnrichment } from './shared/enrich.js';
 import { clean, cleanLines, truncate } from './shared/util.js';
-import { createScheduler, GRADE } from './shared/learn/fsrs.js';
-import { formsOf } from './shared/learn/forms.js';
-import { passEligible, peekCounts } from './shared/learn/session.js';
+import { formsOf } from './shared/forms.js';
 
 const MENU_ID = 'wk-save';
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Put the content scripts into tabs that were open before install/update (their old copy is orphaned). */
 async function injectIntoOpenTabs() {
@@ -38,10 +34,7 @@ async function sendToTab(tabId, message) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const pending = await store.migrate();
-  await store.enqueueEnrich(pending);
-  processEnrichQueue();
-  chrome.alarms.clear('wk-badge'); // the due-count badge went away with the practice screen
+  await store.migrate();
   chrome.action.setBadgeText({ text: '' });
   injectIntoOpenTabs();
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
@@ -76,47 +69,6 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   const tabs = await articleTabs();
   if (tabs[tabId]) { delete tabs[tabId]; await chrome.storage.session.set({ articleTabs: tabs }); }
 });
-
-chrome.runtime.onStartup.addListener(() => {
-  processEnrichQueue();
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'wk-enrich') processEnrichQueue();
-});
-
-/* ---------- enrichment queue ---------- */
-
-let enriching = false;
-async function processEnrichQueue() {
-  if (enriching) return;
-  enriching = true;
-  try {
-    const { targetLang } = await store.getSettings();
-    for (let guard = 0; guard < 1000; guard++) {
-      const id = await store.peekEnrich();
-      if (!id) break;
-      const entry = (await store.getAll()).find((e) => e.id === id);
-      if (!entry || entry.info || entry.type !== 'word') { await store.dropEnrich(id); continue; }
-      try {
-        const res = await fetchEnrichment(entry.text, { to: entry.dstLang || targetLang, signal: AbortSignal.timeout(8000) });
-        const patch = { info: res.info };
-        if (res.detectedLang) patch.srcLang = res.detectedLang;
-        if (!entry.translation && res.translation) patch.translation = res.translation;
-        await store.update(id, patch, { touch: false });
-        await store.dropEnrich(id);
-      } catch (e) {
-        if (e.status && e.status !== 429 && e.status < 500) { await store.dropEnrich(id); continue; }
-        // offline or rate limited: try again later, without hammering the endpoint
-        chrome.alarms.create('wk-enrich', { delayInMinutes: e.status === 429 ? 10 : 2 });
-        break;
-      }
-      await sleep(1200);
-    }
-  } finally {
-    enriching = false;
-  }
-}
 
 const handlers = {
   async GET_SETTINGS(_msg, sender) {
@@ -158,11 +110,10 @@ const handlers = {
     return saveText(msg, sender?.tab);
   },
 
-  /** What highlight.js looks for on a page: compact, without enrichment or history. */
+  /** What highlight.js looks for on a page, kept compact. */
   async GET_LEXICON() {
     const [settings, all] = await Promise.all([store.getSettings(), store.getAll()]);
     if (!settings.highlightSaved) return [];
-    const now = Date.now();
     return all
       .filter((e) => e.type === 'word' && e.status !== 'known' && e.translation)
       .map((e) => ({
@@ -171,22 +122,7 @@ const handlers = {
         tr: truncate(e.translation, 160),
         ctx: truncate(e.context || '', 280),
         forms: formsOf(e),
-        due: passEligible(e, now),
       }));
-  },
-
-  /** A review observed while reading: `peek` (looked at the meaning) or `pass` (read past it). */
-  async REVIEW({ id, kind }) {
-    const e = (await store.getAll()).find((x) => x.id === id);
-    const now = Date.now();
-    if (!e || !(kind === 'peek' ? peekCounts(e, now) : kind === 'pass' && passEligible(e, now))) return { recorded: false };
-    const { retention } = await store.getSettings();
-    const fsrs = createScheduler({ retention });
-    // a peek is a lapse; reading past it is weak evidence, so the interval grows cautiously
-    const grade = kind === 'peek' ? GRADE.AGAIN : GRADE.HARD;
-    const srs = fsrs.review(e.srs, grade, now, e.id);
-    await store.recordReviews([{ entryId: e.id, srs, grade, kind, ms: 0, r: fsrs.currentR(e.srs, now), isNew: !e.srs, correct: grade > GRADE.AGAIN }], now);
-    return { recorded: true, srs };
   },
 
   async OPEN_OPTIONS() {
@@ -223,7 +159,7 @@ async function saveText({ text, translation, context, sourceUrl, sourceTitle, sr
       tr = ''; // never lose the word because the network is down
     }
   }
-  const result = await store.upsert({
+  return store.upsert({
     text: t,
     translation: tr,
     context,
@@ -232,14 +168,6 @@ async function saveText({ text, translation, context, sourceUrl, sourceTitle, sr
     sourceUrl: sourceUrl || tab?.url || '',
     sourceTitle: sourceTitle || tab?.title || '',
   });
-  if (!result.deduped && result.entry.type === 'word') {
-    await store.enqueueEnrich([result.entry.id]);
-    processEnrichQueue();
-  } else if (result.deduped && result.entry.srs) {
-    // looked it up again while reading: it was not as known as the schedule thought
-    result.entry = (await store.markDueNow(result.entry.id)) || result.entry;
-  }
-  return result;
 }
 
 /* ---------- context menu & command (SW -> content) ---------- */

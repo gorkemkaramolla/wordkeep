@@ -1,7 +1,6 @@
 import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
 import { relativeTime, truncate } from '../shared/util.js';
-import { strengthOf } from '../shared/learn/fsrs.js';
 
 localizeDocument();
 
@@ -55,17 +54,6 @@ chrome.tabs.onUpdated.addListener((_id, info) => { if (info.status === 'complete
 chrome.storage.onChanged.addListener((changes, area) => { if (area === 'session' && changes.articleTabs) refreshTabState(); });
 refreshTabState();
 
-function strengthBars(srs) {
-  const n = strengthOf(srs);
-  const b = document.createElement('span');
-  b.className = 'bars';
-  b.dataset.n = String(n);
-  b.title = t('strengthLabel', n);
-  b.setAttribute('aria-label', t('strengthLabel', n));
-  b.append(...Array.from({ length: 4 }, () => document.createElement('i')));
-  return b;
-}
-
 /* ---------- list ---------- */
 function render() {
   const q = qEl.value.trim().toLowerCase();
@@ -105,7 +93,6 @@ function row(e) {
   const meta = document.createElement('div'); meta.className = 'meta';
   const badge = document.createElement('span'); badge.className = `badge ${e.type}`; badge.textContent = t(e.type);
   meta.append(badge);
-  if (e.status !== 'known' && e.translation) meta.append(strengthBars(e.srs));
   if (e.seenCount > 1) { const s = document.createElement('span'); s.textContent = `${e.seenCount}×`; meta.append(s); }
   const when = document.createElement('span'); when.textContent = relativeTime(e.updatedAt, locale); meta.append(when);
   const host = hostOf(e.sourceUrl);

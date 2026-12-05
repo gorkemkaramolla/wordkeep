@@ -1,4 +1,4 @@
-// Saved words are marked on pages: matching, exclusions, hover meaning, reviews from reading.
+// Saved words are marked on pages: matching, exclusions, hover meaning.
 // Run: node test/highlight.e2e.mjs   (~40 s; screenshots go to test/screenshots/)
 import { chromium } from 'playwright';
 import { mkdirSync, mkdtempSync } from 'node:fs';
@@ -67,13 +67,12 @@ await page.waitForFunction(() => CSS.highlights.get('wordkeep')?.size > 0, null,
 
 /* ---- matching ---- */
 const plain = await marked('wordkeep');
-const due = await marked('wordkeep-due');
 check('saved word is marked', plain.includes('granular'), JSON.stringify(plain));
 check('inflected save matches its base form', plain.includes('endpoints') && plain.includes('endpoint'), 'possessive "endpoint\'s" marks "endpoint"');
 check('inflection of the base form matches', plain.includes('stopped'));
-check('due word is in the due highlight, any case', due.filter((w) => w.toLowerCase() === 'ubiquitous').length === 2, JSON.stringify(due));
-check('known words are not marked', !plain.includes('borrow') && !due.includes('borrow'));
-check('sentences are not marked', ![...plain, ...due].some((w) => w.includes('thread')));
+check('a word is marked in any case', plain.filter((w) => w.toLowerCase() === 'ubiquitous').length === 2, JSON.stringify(plain));
+check('known words are not marked', !plain.includes('borrow'));
+check('sentences are not marked', !plain.some((w) => w.includes('thread')));
 check('code, textarea and editors are skipped', !(await markedIn('wordkeep', 'code')).length && !(await markedIn('wordkeep', 'ed')).length);
 
 /* ---- new content ---- */
@@ -101,35 +100,10 @@ await page.waitForTimeout(500);
 check('hover shows the meaning', (await peek.locator('.tr').innerText().catch(() => '')) === 'tanecikli');
 check('hover shows the saved sentence with the word in bold', (await peek.locator('.ctx b').innerText().catch(() => '')) === 'granular');
 await page.screenshot({ path: SHOTS + 'h1-peek-light.png' });
-await page.waitForTimeout(700);
-
-const reviews = () => sw.evaluate(async () => (await chrome.storage.local.get('wk_reviews')).wk_reviews || []);
-const srsOf = (id) => sw.evaluate(async (id) => (await chrome.storage.local.get('wk_entries')).wk_entries.find((e) => e.id === id)?.srs, id);
-let log = await reviews();
-check('a peek is recorded as a lapse', log.some((r) => r.id === 'e-granular' && r.k === 'peek' && r.g === 1), JSON.stringify(log));
-check('the peeked word becomes due again', ((await srsOf('e-granular'))?.due ?? Infinity) < Date.now() + DAY);
 
 await page.mouse.move(at.x, at.y + 120);
 await page.waitForTimeout(400);
 check('moving away hides the meaning', !(await peek.evaluate((el) => el.classList.contains('show'))));
-// peeking again on the same page is the same lapse
-await page.mouse.move(at.x, at.y, { steps: 3 });
-await page.waitForTimeout(1400);
-log = await reviews();
-check('peeking twice records one lapse', log.filter((r) => r.id === 'e-granular').length === 1);
-await page.mouse.move(at.x, at.y + 120);
-check('a lapse puts the word back into relearning', (await srsOf('e-granular'))?.state === 'relearning');
-
-/* ---- reading past a due word ---- */
-await page.mouse.move(20, 700);
-console.log('[hl] waiting for a pass on a due word (~26 s)…');
-for (let i = 0; i < 18; i++) { await page.mouse.move(20 + (i % 2) * 4, 700); await page.waitForTimeout(1500); }
-await page.waitForTimeout(1000);
-log = await reviews();
-check('reading past a due word is a pass', log.some((r) => r.id === 'e-ubiquitous' && r.k === 'pass' && r.g === 2), JSON.stringify(log.map((r) => [r.id, r.k])));
-check('after the pass it is no longer due', ((await srsOf('e-ubiquitous'))?.due ?? 0) > Date.now());
-await page.waitForTimeout(1000);
-check('the passed word leaves the due highlight', !(await marked('wordkeep-due')).some((w) => w.toLowerCase() === 'ubiquitous'));
 
 /* ---- saving a new word marks it right away ---- */
 await sw.evaluate(async () => {
@@ -158,7 +132,7 @@ await sw.evaluate(async () => {
   await chrome.storage.local.set({ wk_settings: { ...wk_settings, highlightSaved: false } });
 });
 await page.waitForTimeout(1500);
-check('turning the setting off clears the marks', (await marked('wordkeep')).length === 0 && (await marked('wordkeep-due')).length === 0);
+check('turning the setting off clears the marks', (await marked('wordkeep')).length === 0);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await ctx.close();

@@ -1,8 +1,6 @@
 // WordKeep highlights. Self-contained (no imports), top frame only.
 // Saved words are marked where they appear on the page with the CSS Custom Highlight API,
 // which paints over text without touching the page's DOM. Hovering one shows its meaning.
-// What the reader does with a marked word is a review: peeking at the meaning is a lapse,
-// reading past a word that is due without peeking is a weak pass.
 (() => {
   if (window.top !== window || !/^https?:|^file:/.test(location.protocol)) return;
   if (!globalThis.CSS?.highlights || typeof Highlight !== 'function') return;
@@ -22,18 +20,14 @@
       }
     });
 
-  const NAME = 'wordkeep', NAME_DUE = 'wordkeep-due';
+  const NAME = 'wordkeep';
   const MAX_RANGES = 1500, MAX_PER_ENTRY = 20;
   const PEEK_DELAY = 350; // hover this long before the meaning shows
-  const PEEK_COUNTS_AFTER = 700; // and this long with it showing before it counts as a lapse
-  const SEEN_MS = 4500; // a due word in view this long while the reader is active...
-  const PASS_AFTER = 20000; // ...and not peeked at for this long after that, is a pass
   const TOKEN = /[\p{L}\p{N}][\p{L}\p{N}\p{M}'’-]*/gu;
   const SKIP = new Set(['script', 'style', 'noscript', 'template', 'textarea', 'input', 'select', 'option', 'code', 'pre', 'kbd', 'samp', 'svg', 'math', 'head', 'title']);
   const SKIP_SELECTOR = [...SKIP].join(',') + ',[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]';
 
-  const hl = new Highlight(), hlDue = new Highlight();
-  hlDue.priority = 1;
+  const hl = new Highlight();
 
   /* ---------- lexicon ---------- */
   let byForm = new Map(); // lower-cased form -> entry
@@ -48,15 +42,9 @@
     for (const e of list) for (const f of e.forms) if (!next.has(f)) next.set(f, e);
     const sig = [...next.keys()].sort().join('\n');
     if (sig === signature) {
-      // same words, new review state: move ranges between the two highlights in place
+      // same words: only what the hover shows may have changed
       const byId = new Map(list.map((e) => [e.id, e]));
-      for (const rec of live) {
-        const e = byId.get(rec.entry.id);
-        if (!e || e.due === rec.entry.due) { if (e) rec.entry = e; continue; }
-        (rec.entry.due ? hlDue : hl).delete(rec.range);
-        rec.entry = e;
-        (e.due ? hlDue : hl).add(rec.range);
-      }
+      for (const rec of live) rec.entry = byId.get(rec.entry.id) || rec.entry;
       byForm = next;
       return;
     }
@@ -82,12 +70,11 @@
     live.add(rec);
     const list = rangesOf.get(node);
     if (list) list.push(rec); else rangesOf.set(node, [rec]);
-    (entry.due ? hlDue : hl).add(range);
+    hl.add(range);
   }
 
   function dropRec(rec) {
     hl.delete(rec.range);
-    hlDue.delete(rec.range);
     live.delete(rec);
     perEntry.get(rec.entry.id)?.delete(rec);
   }
@@ -100,7 +87,7 @@
   }
 
   function clearAll() {
-    hl.clear(); hlDue.clear(); live.clear(); perEntry.clear();
+    hl.clear(); live.clear(); perEntry.clear();
     rangesOf = new WeakMap();
   }
 
@@ -209,13 +196,8 @@
   const sheet = new CSSStyleSheet();
   function paintStyle() {
     const dark = luminance(backgroundBehind(document.body)) < 0.4;
-    const [line, due, tint] = dark
-      ? ['rgba(100, 170, 255, 0.7)', 'rgba(100, 170, 255, 0.95)', 'rgba(10, 132, 255, 0.24)']
-      : ['rgba(0, 122, 255, 0.55)', 'rgba(0, 122, 255, 0.85)', 'rgba(0, 122, 255, 0.11)'];
-    sheet.replaceSync(`
-      ::highlight(${NAME}) { text-decoration: underline dotted ${line}; text-decoration-thickness: 2px; }
-      ::highlight(${NAME_DUE}) { background-color: ${tint}; text-decoration: underline solid ${due}; text-decoration-thickness: 1.5px; }
-    `);
+    const line = dark ? 'rgba(100, 170, 255, 0.7)' : 'rgba(0, 122, 255, 0.55)';
+    sheet.replaceSync(`::highlight(${NAME}) { text-decoration: underline dotted ${line}; text-decoration-thickness: 2px; }`);
   }
   function mountStyle() {
     paintStyle();
@@ -228,7 +210,6 @@
       signal.addEventListener('abort', () => style.remove());
     }
     CSS.highlights.set(NAME, hl);
-    CSS.highlights.set(NAME_DUE, hlDue);
   }
 
   /* ---------- peek: the meaning on hover ---------- */
@@ -289,7 +270,7 @@
   }
 
   let shown = null; // rec whose meaning is showing
-  let peekTimer = 0, hideTimer = 0, countTimer = 0;
+  let peekTimer = 0, hideTimer = 0;
 
   function showPeek(rec) {
     ensurePeek();
@@ -315,14 +296,10 @@
     peekEl.style.setProperty('--dy', above ? '3px' : '-3px');
     peekEl.style.setProperty('--origin', `${Math.round(r.left + r.width / 2 - left)}px ${above ? '100%' : '0%'}`);
     peekEl.classList.add('show');
-
-    clearTimeout(countTimer);
-    countTimer = setTimeout(() => { if (shown === rec) recordPeek(entry); }, PEEK_COUNTS_AFTER);
   }
 
   function hidePeek() {
     clearTimeout(peekTimer);
-    clearTimeout(countTimer);
     shown = null;
     peekEl?.classList.remove('show');
   }
@@ -359,57 +336,16 @@
     }
   }
 
-  let lastActive = Date.now();
-  const active = () => { lastActive = Date.now(); };
   document.addEventListener('mousemove', (e) => {
-    active();
     if (!live.size || e.buttons) return;
     mx = e.clientX; my = e.clientY;
     if (!raf) raf = requestAnimationFrame(hitTest);
   }, { passive: true, signal });
   const dismiss = () => { hovered = null; hidePeek(); };
   document.addEventListener('mousedown', dismiss, { capture: true, signal });
-  document.addEventListener('keydown', (e) => { active(); if (e.key === 'Escape') dismiss(); }, { capture: true, signal });
-  window.addEventListener('scroll', () => { active(); if (shown) dismiss(); }, { capture: true, passive: true, signal });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') dismiss(); }, { capture: true, signal });
+  window.addEventListener('scroll', () => { if (shown) dismiss(); }, { capture: true, passive: true, signal });
   window.addEventListener('blur', dismiss, { signal });
-
-  /* ---------- reviews observed while reading ---------- */
-  const peeked = new Set(); // entry ids
-  const passed = new Set();
-  const seenMs = new Map();
-  const passTimers = new Map();
-
-  function recordPeek(entry) {
-    if (peeked.has(entry.id)) return;
-    peeked.add(entry.id);
-    clearTimeout(passTimers.get(entry.id));
-    passTimers.delete(entry.id);
-    send({ type: 'REVIEW', id: entry.id, kind: 'peek' });
-  }
-
-  const inView = (rec) => {
-    for (const b of rec.range.getClientRects()) if (b.width && b.bottom > 0 && b.top < innerHeight && b.right > 0 && b.left < innerWidth) return true;
-    return false;
-  };
-
-  const TICK = 1500;
-  const tick = setInterval(() => {
-    if (document.hidden || Date.now() - lastActive > 30000) return; // nobody is reading
-    for (const [id, recs] of perEntry) {
-      if (!recs.size || peeked.has(id) || passed.has(id) || passTimers.has(id)) continue;
-      const entry = recs.values().next().value.entry;
-      if (!entry.due || ![...recs].some(inView)) continue;
-      const ms = (seenMs.get(id) || 0) + TICK;
-      seenMs.set(id, ms);
-      if (ms < SEEN_MS) continue;
-      passTimers.set(id, setTimeout(() => {
-        passTimers.delete(id);
-        if (peeked.has(id)) return;
-        passed.add(id);
-        send({ type: 'REVIEW', id, kind: 'pass' });
-      }, PASS_AFTER));
-    }
-  }, TICK);
 
   /* ---------- lifecycle ---------- */
   let reloadTimer = 0;
@@ -428,13 +364,10 @@
 
   signal.addEventListener('abort', () => {
     observer.disconnect();
-    clearInterval(tick);
     clearTimeout(reloadTimer);
     clearTimeout(pruneTimer);
-    for (const t of passTimers.values()) clearTimeout(t);
     if (idleId) cancelIdleCallback(idleId);
     if (CSS.highlights.get(NAME) === hl) CSS.highlights.delete(NAME);
-    if (CSS.highlights.get(NAME_DUE) === hlDue) CSS.highlights.delete(NAME_DUE);
     try { document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet); } catch { /* ignore */ }
   });
 
