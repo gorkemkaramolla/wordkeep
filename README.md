@@ -112,6 +112,10 @@ Listing text and permission notes are in `store/`.
 pnpm icons
 ```
 
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 Copyright © 2026 gorkemkaramolla. All rights reserved. The source is public so you can
