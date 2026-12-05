@@ -118,7 +118,6 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Copyright © 2026 gorkemkaramolla. All rights reserved. The source is public so you can
-read what the extension does; it is not licensed for copying, redistribution or sale.
-See [LICENSE](LICENSE). Bundled third-party software is listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright © 2026 gorkemkaramolla. WordKeep is free software under the
+[GNU General Public License v3.0 or later](LICENSE). Bundled third-party software is listed
+in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

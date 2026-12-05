@@ -32,8 +32,8 @@ Then load the `extension/` folder from `chrome://extensions` (Developer mode →
 
 ## Rights
 
-WordKeep's source is public but not under an open source licence (see [LICENSE](LICENSE)).
-You may fork and modify it to prepare a contribution. By submitting a pull request you
-confirm the work is yours to give, and you grant the copyright holder a perpetual,
-worldwide, irrevocable, royalty-free licence to use, modify, sublicense and sell it as
-part of WordKeep. You keep the copyright to your contribution.
+WordKeep is licensed under [GPL-3.0-or-later](LICENSE). By submitting a pull request you
+confirm the work is yours to give, you license it under GPL-3.0-or-later, and you also grant
+the maintainer a perpetual, worldwide, irrevocable, royalty-free licence to use, modify,
+sublicense and relicense it, including under commercial terms. You keep the copyright to
+your contribution.
