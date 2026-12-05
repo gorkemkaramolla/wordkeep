@@ -261,7 +261,7 @@
     "message": "About"
   },
   "settingsPrivacy": {
-    "message": "The text you choose to translate is sent to Google Translate, or to MyMemory if Google does not answer. Your saved words stay on this device. No account, no analytics, no ads."
+    "message": "The text you choose to translate is sent to Google Translate, or to MyMemory if Google does not answer. Your saved words stay on this device. No account, no analytics, no ads. Text in paused videos is read on this device; for languages other than English a recognition model is downloaded once."
   },
   "version": {
     "message": "Version"
@@ -329,5 +329,20 @@
   "localeCode": {
     "message": "en",
     "description": "BCP 47 code of this translation; used for date and number formatting."
+  },
+  "videoTextShow": {
+    "message": "Select text"
+  },
+  "videoTextHide": {
+    "message": "Hide text"
+  },
+  "videoTextReading": {
+    "message": "Reading text…"
+  },
+  "videoTextNone": {
+    "message": "No text found"
+  },
+  "videoTextError": {
+    "message": "Can't read this video"
   }
 }

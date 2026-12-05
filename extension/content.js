@@ -212,6 +212,13 @@
 
   let host, root, card, arrow, trigger, srcEl, trEl, altsEl, chipEl, langEl, saveBtn, toastEl;
 
+  // in fullscreen (a video player) only the fullscreen element's subtree is painted
+  function mountHost() {
+    const fs = document.fullscreenElement;
+    (fs && fs.localName !== 'video' ? fs : document.documentElement || document.body).appendChild(host);
+  }
+  document.addEventListener('fullscreenchange', () => { if (host) mountHost(); }, { signal });
+
   function ensureUI() {
     if (host) return;
     host = document.createElement('wordkeep-bubble');
@@ -255,7 +262,7 @@
     toastEl.setAttribute('role', 'status');
 
     root.append(style, trigger, card, arrow, toastEl);
-    (document.documentElement || document.body).appendChild(host);
+    mountHost();
 
     // keep the page selection alive while interacting with our UI, except on the card's text,
     // which the reader may select and copy (that replaces the page selection)

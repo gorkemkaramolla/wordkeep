@@ -20,6 +20,13 @@ server of its own, so none of it is sent to the developer.
   answer, it is sent to MyMemory (translated.net) instead. Only the selected text and
   the language pair are sent, to get the translation back.
 
+- When you pause a video, WordKeep reads that one frame (from the video, or from a
+  screenshot of the visible tab when the video's site does not allow reading its pixels)
+  and recognizes the text on your device. The frame is not stored and is not sent
+  anywhere. For text that is not English, the recognition model for that language is
+  downloaded once from cdn.jsdelivr.net, which therefore sees which language model was
+  requested (not the frame or the text).
+
 Nothing else leaves your device. The page address, your saved words, notes and tags are
 never sent anywhere.
 
