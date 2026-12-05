@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordKeep: translate as you read, keep the words</title>
+<meta name="description" content="A Chrome extension that translates any text you select, even inside paused videos, and keeps the translations.">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root { --bg:#f2f2f7; --surface:#fff; --fg:#1d1d1f; --fg-2:#5b5b60; --line:rgba(60,60,67,.16); --accent:#0066d6; color-scheme: light dark;
+    --serif:"New York",ui-serif,"Iowan Old Style",Charter,Cambria,Georgia,serif; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --surface:#2c2c2e; --fg:#f5f5f7; --fg-2:#aeaeb4; --line:rgba(84,84,88,.6); --accent:#4aa3ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI",system-ui,Roboto,sans-serif; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 24px; }
+  header { display:flex; align-items:center; gap:10px; padding-block:18px; font-weight:700; }
+  header img { border-radius:7px; }
+  header a { margin-left:auto; font-weight:500; }
+  a { color:var(--accent); }
+  h1 { font:600 clamp(36px,6vw,60px)/1.08 var(--serif); letter-spacing:-.02em; margin:56px 0 18px; max-width:14ch; }
+  .lead { font-size:20px; color:var(--fg-2); max-width:52ch; margin:0 0 28px; }
+  .cta { display:inline-block; background:#0066d6; color:#fff; text-decoration:none; font-weight:600; padding:12px 22px; border-radius:999px; }
+  figure { margin:48px 0 0; }
+  figure img { display:block; width:100%; height:auto; border-radius:14px; border:1px solid var(--line); }
+  figcaption { color:var(--fg-2); font-size:15px; margin-top:10px; }
+  dl { margin:72px 0 0; border-top:1px solid var(--line); }
+  dl div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:24px; padding:22px 0; border-bottom:1px solid var(--line); }
+  dt { font:600 22px/1.3 var(--serif); }
+  dd { margin:0; color:var(--fg-2); }
+  footer { padding-block:48px 64px; color:var(--fg-2); font-size:15px; }
+  @media (max-width:640px) { dl div { grid-template-columns:1fr; gap:6px; } h1 { margin-top:32px; } }
+</style>
+</head>
+<body>
+<header class="wrap"><img src="img/icon.png" width="28" height="28" alt="">WordKeep<a href="https://github.com/gorkemkaramolla/wordkeep">GitHub</a></header>
+<main class="wrap">
+  <h1>Read anything. Keep the words.</h1>
+  <p class="lead">Select text on any page and WordKeep translates it where you are reading. Save the translations you want, and meet them again underlined on later pages.</p>
+  <a class="cta" href="https://github.com/gorkemkaramolla/wordkeep#install-developer-mode">Install from source</a>
+  <figure><img src="img/1-translate.png" width="1280" height="800" alt="A translation card open over a selected word in an article"><figcaption>Translate in place, with other meanings underneath.</figcaption></figure>
+  <figure><img src="img/3-word-list.png" width="1280" height="800" alt="Saved words listed with their translations and sentences"><figcaption>Every saved word keeps the sentence you found it in.</figcaption></figure>
+  <dl>
+    <div><dt>Any language</dt><dd>The source language is detected. Translate into any of 38 languages.</dd></div>
+    <div><dt>Text in videos</dt><dd>Pause a video and slides or burned-in captions become selectable. The frame is read on your device. DRM-protected videos cannot be read.</dd></div>
+    <div><dt>Your list</dt><dd>Search, tags and notes. Export to CSV, JSON or Anki.</dd></div>
+    <div><dt>Private</dt><dd>No account, analytics or ads. Saved words stay in your browser; only the text you translate goes to the translation service. <a href="privacy.html">Privacy policy</a></dd></div>
+  </dl>
+</main>
+<footer class="wrap">© 2026 gorkemkaramolla. <a href="https://github.com/gorkemkaramolla/wordkeep/issues">Report a problem</a></footer>
+</body>
+</html>

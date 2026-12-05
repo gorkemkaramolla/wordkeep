@@ -19,5 +19,7 @@ for (const [from, name] of [
   // full core with SIMD (every MV3 Chrome has WASM SIMD): LSTM reads, legacy detects the script
   [join(core, 'tesseract-core-simd.wasm.js'), 'tesseract-core-simd.wasm.js'],
   [join(eng, '4.0.0_best_int/eng.traineddata.gz'), 'eng.traineddata.gz'],
+  // Apache-2.0 asks for the licence text to travel with the engine
+  [join(tess, 'LICENSE.md'), 'LICENSE-tesseract.md'],
 ]) copyFileSync(from, join(OUT, name));
 console.log('[vendor-ocr] copied Tesseract into', OUT);

@@ -1,7 +1,17 @@
+<p align="center"><img src="store/promo-440x280.png" width="440" alt="WordKeep: translate as you read, keep the words"></p>
+
 # WordKeep
 
-Translate the words and sentences you meet while reading, and save the ones you want
-to keep. Chrome extension, Manifest V3, no build step.
+Translate any text as you read, even inside paused videos, and keep the translations.
+Chrome extension, Manifest V3, no build step, no account, no analytics.
+
+[Website](https://gorkemkaramolla.github.io/wordkeep/) ·
+[Privacy policy](https://gorkemkaramolla.github.io/wordkeep/privacy.html) ·
+[Report a problem](https://github.com/gorkemkaramolla/wordkeep/issues)
+
+| Translate in place | Your word list |
+| --- | --- |
+| ![Translation card over an article](store/screenshots/1-translate.png) | ![Saved words as a glossary](store/screenshots/3-word-list.png) |
 
 ## Install (developer mode)
 
@@ -101,3 +111,10 @@ Listing text and permission notes are in `store/`.
 ```
 pnpm icons
 ```
+
+## License
+
+Copyright © 2026 gorkemkaramolla. All rights reserved. The source is public so you can
+read what the extension does; it is not licensed for copying, redistribution or sale.
+See [LICENSE](LICENSE). Bundled third-party software is listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
