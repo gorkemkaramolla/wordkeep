@@ -84,15 +84,13 @@ function render() {
 
 function row(e) {
   const li = document.createElement('div');
-  li.className = 'item' + (e.status === 'known' ? ' known' : '');
+  li.className = `item ${e.type}` + (e.status === 'known' ? ' known' : '');
   li.setAttribute('role', 'listitem');
 
   const text = document.createElement('div'); text.className = 'text'; text.textContent = e.text;
   const tr = document.createElement('div'); tr.className = 'tr'; tr.textContent = e.translation; tr.title = e.translation;
 
   const meta = document.createElement('div'); meta.className = 'meta';
-  const badge = document.createElement('span'); badge.className = `badge ${e.type}`; badge.textContent = t(e.type);
-  meta.append(badge);
   if (e.seenCount > 1) { const s = document.createElement('span'); s.textContent = `${e.seenCount}×`; meta.append(s); }
   const when = document.createElement('span'); when.textContent = relativeTime(e.updatedAt, locale); meta.append(when);
   const host = hostOf(e.sourceUrl);

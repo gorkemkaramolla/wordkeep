@@ -3,7 +3,7 @@
     "message": "WordKeep"
   },
   "appDescription": {
-    "message": "Translate words and sentences as you read, and save the ones you want to keep."
+    "message": "Translate any text as you read, even in paused videos, and keep the translations."
   },
   "cmdSaveSelection": {
     "message": "Save current selection to your word list"
@@ -344,5 +344,8 @@
   },
   "videoTextError": {
     "message": "Can't read this video"
+  },
+  "dataMenu": {
+    "message": "Export and import"
   }
 }

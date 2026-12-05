@@ -11,6 +11,7 @@
     "test:e2e": "node test/e2e.mjs && node test/highlight.e2e.mjs && node test/videotext.e2e.mjs",
     "icons": "node scripts/make-icons.mjs",
     "promo": "node scripts/make-promo.mjs",
+    "shots": "node scripts/store-shots.mjs",
     "zip": "cd extension && zip -r ../wordkeep-$npm_package_version.zip . -x '*.DS_Store'"
   },
   "devDependencies": {

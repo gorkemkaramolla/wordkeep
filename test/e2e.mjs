@@ -14,10 +14,6 @@ const SHOTS = new URL('./screenshots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 const OUT = SHOTS + (process.env.UI_LANG ? process.env.UI_LANG + '-' : '');
 const log = (...a) => console.log('[e2e]', ...a);
-// Chrome Web Store screenshots must be exactly 1280x800
-const STORE = new URL('../store/screenshots/', import.meta.url).pathname;
-mkdirSync(STORE, { recursive: true });
-const storeShot = (pg, name) => (process.env.UI_LANG ? null : pg.screenshot({ path: STORE + name, clip: { x: 0, y: 0, width: 1280, height: 800 } }));
 
 const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="theme-color" content="#6d28d9"><title>Test doc — WordKeep</title>
 <style>body{font:16px/1.6 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}</style></head>
@@ -107,13 +103,11 @@ await bubble.waitFor({ state: 'visible', timeout: 3000 });
 await page.waitForFunction(() => { const el = document.querySelector('wordkeep-bubble')?.shadowRoot?.querySelector('.tr'); return el && !el.classList.contains('pending'); }, null, { timeout: 10000 });
 log('bubble src:', await page.locator('wordkeep-bubble .src').innerText(), '| tr:', await page.locator('wordkeep-bubble .tr').innerText(), '| lang:', await page.locator('wordkeep-bubble .lang').innerText());
 await page.screenshot({ path: OUT + '1-bubble-word.png' });
-await storeShot(page, '1-translate.png');
 
 await page.locator('wordkeep-bubble .save').click();
 await page.waitForTimeout(400);
 log('after save button:', await page.locator('wordkeep-bubble .save').getAttribute('title'));
 await page.screenshot({ path: OUT + '2-bubble-saved.png' });
-await storeShot(page, '2-save.png');
 await page.waitForTimeout(1500);
 log('bubble hidden after save:', !(await bubble.isVisible()));
 
@@ -318,11 +312,9 @@ await opts.waitForTimeout(300);
 await opts.screenshot({ path: OUT + '8c-options-medium.png', fullPage: true });
 await opts.setViewportSize({ width: 1280, height: 860 });
 await opts.screenshot({ path: OUT + '8-options-edited.png', fullPage: true });
-await storeShot(opts, '3-manager.png');
 await opts.locator('#tab-settings').click();
 await opts.waitForTimeout(200);
 await opts.screenshot({ path: OUT + '9-settings.png', fullPage: true });
-await storeShot(opts, '4-settings.png');
 
 // dark mode
 await opts.emulateMedia({ colorScheme: 'dark' });
@@ -331,7 +323,6 @@ await opts.waitForTimeout(300);
 await opts.locator('#tab-manager').click();
 await opts.waitForTimeout(200);
 await opts.screenshot({ path: OUT + '10-options-dark.png', fullPage: true });
-await storeShot(opts, '5-manager-dark.png');
 await popup.emulateMedia({ colorScheme: 'dark' });
 await popup.reload();
 await popup.waitForTimeout(300);

@@ -46,6 +46,8 @@
   --r-xl: 18px;
   /* type */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI Variable", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* saved words are set like dictionary headwords */
+  --serif: "New York", ui-serif, "Iowan Old Style", Charter, Cambria, Georgia, serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   /* motion: critically damped, no overshoot */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

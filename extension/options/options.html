@@ -8,59 +8,60 @@
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <div class="shell">
-    <aside class="side">
-      <div class="brand">
-        <img src="../icons/icon48.png" width="28" height="28" alt="">
-        <span data-i18n="appName">WordKeep</span>
-      </div>
-      <nav class="nav" role="tablist">
-        <button class="nav-item active" role="tab" data-tab="manager" id="tab-manager">
-          <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          <span data-i18n="manager"></span>
-          <span class="nav-count" id="nav-count"></span>
-        </button>
-        <button class="nav-item" role="tab" data-tab="settings" id="tab-settings">
-          <svg viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-          <span data-i18n="settings"></span>
-        </button>
-      </nav>
-      <div class="side-foot muted"><span data-i18n="version"></span> <span id="version"></span></div>
-    </aside>
+  <header class="top">
+    <div class="brand">
+      <img src="../icons/icon48.png" width="26" height="26" alt="">
+      <span data-i18n="appName">WordKeep</span>
+    </div>
+    <nav class="nav" role="tablist">
+      <button class="nav-item active" role="tab" data-tab="manager" id="tab-manager">
+        <span data-i18n="manager"></span>
+        <span class="nav-count" id="nav-count"></span>
+      </button>
+      <button class="nav-item" role="tab" data-tab="settings" id="tab-settings">
+        <span data-i18n="settings"></span>
+      </button>
+    </nav>
+  </header>
 
+  <div class="shell">
     <main class="main">
       <!-- ===== Manager ===== -->
       <section id="panel-manager" class="panel" role="tabpanel">
-        <h1 class="page-title" data-i18n="manager"></h1>
         <div class="toolbar">
           <label class="search grow">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input class="input" id="q" type="search" autocomplete="off" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="search">
           </label>
+          <details class="menu" id="data-menu">
+            <summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="dataMenu"></span></summary>
+            <div class="menu-pop">
+              <button class="menu-item" id="btn-export-json"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportJson"></span></button>
+              <button class="menu-item" id="btn-export-csv"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportCsv"></span></button>
+              <button class="menu-item" id="btn-export-anki"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportAnki"></span></button>
+              <button class="menu-item" id="btn-import"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg><span data-i18n="importJson"></span></button>
+            </div>
+          </details>
+          <input type="file" id="file-import" accept="application/json,.json" hidden>
+        </div>
+        <div class="filters">
           <div class="segmented" id="f-type" role="radiogroup">
             <button type="button" role="radio" data-value="" data-i18n="filterAll"></button>
             <button type="button" role="radio" data-value="word" data-i18n="filterWords"></button>
             <button type="button" role="radio" data-value="sentence" data-i18n="filterSentences"></button>
           </div>
-          <select class="input w-auto" id="f-status" data-i18n-aria="colStatus">
+          <select class="input w-auto quiet" id="f-status" data-i18n-aria="colStatus">
             <option value="" data-i18n="filterAllStatus"></option>
             <option value="learning" data-i18n="statusLearning"></option>
             <option value="known" data-i18n="statusKnown"></option>
           </select>
-          <select class="input w-auto" id="f-tag" aria-label="tag"></select>
-          <select class="input w-auto" id="sort" aria-label="sort">
+          <select class="input w-auto quiet" id="f-tag" aria-label="tag"></select>
+          <select class="input w-auto quiet push" id="sort" aria-label="sort">
             <option value="newest" data-i18n="sortNewest"></option>
             <option value="oldest" data-i18n="sortOldest"></option>
             <option value="alpha" data-i18n="sortAlpha"></option>
             <option value="seen" data-i18n="sortSeen"></option>
           </select>
-          <div class="toolbar-actions">
-            <button class="btn" id="btn-export-json"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportJson"></span></button>
-            <button class="btn" id="btn-export-csv"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportCsv"></span></button>
-            <button class="btn" id="btn-export-anki"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span data-i18n="exportAnki"></span></button>
-            <button class="btn" id="btn-import"><svg viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14"/></svg><span data-i18n="importJson"></span></button>
-            <input type="file" id="file-import" accept="application/json,.json" hidden>
-          </div>
         </div>
 
         <div class="bulk" id="bulk" hidden>
@@ -70,13 +71,9 @@
         </div>
 
         <div class="card list-wrap">
-          <div class="row head" id="head">
-            <div class="c-check"><input type="checkbox" class="checkbox" id="check-all" data-i18n-aria="selectAll"></div>
-            <div class="c-text" data-i18n="colText"></div>
-            <div class="c-tr" data-i18n="colTranslation"></div>
-            <div class="c-notes"><span data-i18n="colNote"></span> · <span data-i18n="colTags"></span></div>
-            <div class="c-meta" data-i18n="colSource"></div>
-            <div class="c-actions"></div>
+          <div class="list-head" id="head">
+            <input type="checkbox" class="checkbox" id="check-all" data-i18n-aria="selectAll">
+            <span id="foot"></span>
           </div>
           <div id="rows" role="list"></div>
           <div class="empty" id="empty" hidden>
@@ -86,12 +83,10 @@
           </div>
           <div class="empty" id="no-results" hidden><p data-i18n="noResults"></p></div>
         </div>
-        <div class="table-foot muted" id="foot"></div>
       </section>
 
       <!-- ===== Settings ===== -->
       <section id="panel-settings" class="panel" role="tabpanel" hidden>
-        <h1 class="page-title" data-i18n="settings"></h1>
         <h2 data-i18n="settingsGeneral"></h2>
         <div class="card settings">
           <div class="setting">

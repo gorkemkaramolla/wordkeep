@@ -1,6 +1,6 @@
 import * as store from '../shared/storage.js';
 import { t, localizeDocument, uiLocale } from '../shared/i18n.js';
-import { formatDate, toCsv, truncate } from '../shared/util.js';
+import { formatDate, toCsv } from '../shared/util.js';
 
 localizeDocument();
 
@@ -9,6 +9,7 @@ const locale = uiLocale();
 
 const ICONS = {
   edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  check: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
   translate: '<svg viewBox="0 0 24 24"><path d="M5 8h10M9 4v4M7 20l5-12 5 12M9 16h6"/></svg>',
 };
@@ -103,8 +104,18 @@ function render() {
   els.checkAll.checked = visIds.length > 0 && selVisible === visIds.length;
   els.checkAll.indeterminate = selVisible > 0 && selVisible < visIds.length;
 
+  // headings carry what the rows are sorted by: the day they were saved, or the first letter
+  const sort = els.sort.value;
+  const groupOf = (e) => (sort === 'alpha' ? (e.text[0] || '').toLocaleUpperCase(locale) : sort === 'seen' ? '' : formatDate(e.createdAt, locale));
+  els.rows.dataset.sort = sort;
+  els.rows.classList.toggle('selecting', selected.size > 0);
   const frag = document.createDocumentFragment();
-  for (const e of items) frag.append(e.id === editingId ? editRow(e) : viewRow(e));
+  let group = '';
+  for (const e of items) {
+    const g = groupOf(e);
+    if (g && g !== group) { group = g; const h = document.createElement('div'); h.className = 'group'; h.textContent = g; frag.append(h); }
+    frag.append(e.id === editingId ? editRow(e) : viewRow(e));
+  }
   els.rows.replaceChildren(frag);
 }
 
@@ -125,7 +136,7 @@ function hostOf(url) { try { return new URL(url).hostname.replace(/^www\./, '');
 
 function viewRow(e) {
   const row = document.createElement('div');
-  row.className = 'row';
+  row.className = `row ${e.type}${e.status === 'known' ? ' known' : ''}`;
   row.dataset.id = e.id;
   row.setAttribute('role', 'listitem');
   if (selected.has(e.id)) row.classList.add('selected');
@@ -169,14 +180,11 @@ function viewRow(e) {
     metaCell.append(a, host);
   }
   const date = document.createElement('span'); date.className = 'date'; date.textContent = formatDate(e.createdAt, locale);
-  const statusBtn = document.createElement('button');
-  statusBtn.className = 'status-btn';
-  const known = e.status === 'known';
-  const badge = document.createElement('span'); badge.className = `badge status-${known ? 'known' : 'learning'}`; badge.textContent = t(known ? 'statusKnown' : 'statusLearning');
-  statusBtn.append(badge);
-  statusBtn.title = e.status === 'known' ? t('markLearning') : t('markKnown');
-  statusBtn.addEventListener('click', () => store.update(e.id, { status: e.status === 'known' ? 'learning' : 'known' }));
-  metaCell.append(date, statusBtn);
+  metaCell.append(date);
+  const isKnown = e.status === 'known';
+  const known = iconBtn('check', isKnown ? t('markLearning') : t('markKnown'), isKnown ? 'known-btn on' : 'known-btn');
+  known.setAttribute('aria-pressed', String(isKnown));
+  known.addEventListener('click', () => store.update(e.id, { status: isKnown ? 'learning' : 'known' }));
 
   // actions
   const actions = cell('c-actions');
@@ -191,7 +199,7 @@ function viewRow(e) {
   ed.addEventListener('click', () => { editingId = e.id; render(); });
   const del = iconBtn('trash', t('delete'), 'danger');
   del.addEventListener('click', () => store.remove(e.id));
-  actions.append(re, ed, del);
+  actions.append(re, ed, known, del);
 
   const long = e.text.length > 140 || e.translation.length > 140;
   if (long) {
@@ -202,7 +210,9 @@ function viewRow(e) {
     textCell.classList.add('expandable');
     trCell.classList.add('expandable');
   }
-  row.append(cell('c-check', cb), textCell, trCell, notesCell, metaCell, actions);
+  textCell.append(metaCell);
+  if (notesCell.childNodes.length) trCell.append(notesCell);
+  row.append(cell('c-check', cb), textCell, trCell, actions);
   return row;
 }
 
@@ -232,9 +242,7 @@ function editRow(e) {
   const ok = document.createElement('button'); ok.className = 'btn primary'; ok.textContent = t('done'); ok.addEventListener('click', save);
   const no = document.createElement('button'); no.className = 'btn'; no.textContent = t('cancel'); no.addEventListener('click', cancel);
 
-  const meta = cell('c-meta');
-  if (e.sourceTitle) { const sp = document.createElement('span'); sp.textContent = truncate(e.sourceTitle, 40); meta.append(sp); }
-  row.append(cell('c-check'), cell('c-text', text), cell('c-tr', translation), cell('c-notes', note, tags), meta, cell('c-actions', ok, no));
+  row.append(cell('c-check'), cell('c-text', text), cell('c-tr', translation, note, tags), cell('c-actions', ok, no));
   setTimeout(() => text.focus(), 0);
   return row;
 }
@@ -349,7 +357,9 @@ sMax.addEventListener('change', () => {
   saveSetting({ maxChars: v });
 });
 $('btn-shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
-$('version').textContent = chrome.runtime.getManifest().version;
+// the export and import menu closes after a choice or a click elsewhere
+const dataMenu = $('data-menu');
+document.addEventListener('click', (ev) => { if (dataMenu.open && (!dataMenu.contains(ev.target) || ev.target.closest('.menu-item'))) dataMenu.open = false; });
 $('version-about').textContent = chrome.runtime.getManifest().version;
 
 /* ---------- misc ---------- */

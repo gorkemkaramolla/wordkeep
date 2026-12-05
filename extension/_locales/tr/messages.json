@@ -3,7 +3,7 @@
     "message": "WordKeep"
   },
   "appDescription": {
-    "message": "Okurken kelime ve cümleleri anında çevir, saklamak istediklerini kaydet."
+    "message": "Okurken her metni, duraklattığın videodaki yazıyı bile çevir ve çevirileri sakla."
   },
   "cmdSaveSelection": {
     "message": "Seçili metni kelime listesine kaydet"
@@ -344,5 +344,8 @@
   },
   "videoTextError": {
     "message": "Bu video okunamıyor"
+  },
+  "dataMenu": {
+    "message": "Dışa ve içe aktar"
   }
 }

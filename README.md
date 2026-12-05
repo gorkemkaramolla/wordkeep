@@ -85,8 +85,8 @@ pnpm test:unit       # word-form matching, under a second
 pnpm test:e2e        # drives the real extension in Chromium, ~3 min
 ```
 
-Screenshots land in `test/screenshots/`; the 1280x800 ones for the Web Store in
-`store/screenshots/`.
+Screenshots land in `test/screenshots/`. `pnpm shots` writes the 1280x800 ones for the
+Web Store to `store/screenshots/`.
 
 ## Release
 
